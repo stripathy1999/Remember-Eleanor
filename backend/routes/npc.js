@@ -13,74 +13,117 @@ const ai = new GoogleGenAI({
 });
 
 router.post("/chat", async (req, res) => {
-  const { npcName, npcPersonality, playerMessage, memoryId, userId } = req.body;
+  try {
+    const { npcName, npcPersonality, playerMessage, memoryId, userId } = req.body;
 
-  await Session.findOneAndUpdate(
-    { userId },
-    {
-      $push: {
-        events: {
-          eventType: "npc_talked",
-          data: { npc: npcName, message: playerMessage },
-          timestamp: Date.now()
+    await Session.findOneAndUpdate(
+      { userId },
+      {
+        $push: {
+          events: {
+            eventType: "npc_talked",
+            data: { npc: npcName, message: playerMessage },
+            timestamp: Date.now()
+          }
+        }
+      },
+      { upsert: true }
+    );
+
+    const [memory, session] = await Promise.all([
+      memoryId ? Memory.findById(memoryId).catch(() => null) : Promise.resolve(null),
+      Session.findOne({ userId })
+    ]);
+    const scene = memory?.sceneJson || {};
+
+    const turnsWithThisNpc = (session?.events || []).filter(
+      (e) => e.eventType === "npc_talked" && e?.data?.npc === npcName
+    ).length;
+    const messageIndex = Math.max(1, turnsWithThisNpc);
+
+    const personality = npcPersonality || NPC_PERSONALITIES[npcName] || "warm and kind";
+    const sysPrompt = NPC_SYSTEM_PROMPT(npcName, personality, scene, messageIndex);
+
+    let reply;
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemma-4-26b-a4b-it",
+        contents: [{ role: "user", parts: [{ text: playerMessage }] }],
+        config: {
+          systemInstruction: sysPrompt,
+          maxOutputTokens: 120,
+          temperature: 0.85
+        }
+      });
+      reply = getText(response);
+    } catch (err) {
+      console.error("npc/chat: Gemma call failed:", err?.message || err);
+      reply = "I'm here. Tell me what you remember.";
+    }
+
+    const voiceId = NPC_VOICE_IDS[npcName] || NPC_VOICE_IDS.Librarian;
+
+    if (
+      !process.env.ELEVENLABS_API_KEY ||
+      !voiceId ||
+      voiceId === "TBD" ||
+      voiceId === "PASTE_ELEVENLABS_VOICE_ID_HERE"
+    ) {
+      return res.json({ reply, audioUrl: "" });
+    }
+
+    let audioBuffer;
+    try {
+      const audioRes = await axios.post(
+        `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
+        {
+          text: reply,
+          model_id: "eleven_multilingual_v2",
+          voice_settings: { stability: 0.72, similarity_boost: 0.8 }
+        },
+        {
+          headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY },
+          responseType: "arraybuffer",
+          timeout: 15000
+        }
+      );
+      audioBuffer = Buffer.from(audioRes.data);
+    } catch (err) {
+      let detail = err?.message || "tts error";
+      if (err?.response?.data) {
+        try {
+          detail = Buffer.from(err.response.data).toString("utf8").slice(0, 200);
+        } catch (_) {
+          /* ignore */
         }
       }
-    },
-    { upsert: true }
-  );
-
-  const memory = await Memory.findById(memoryId);
-  const scene = memory?.sceneJson || {};
-
-  const personality = npcPersonality || NPC_PERSONALITIES[npcName] || "warm and kind";
-  const sysPrompt = NPC_SYSTEM_PROMPT(npcName, personality, scene);
-  const response = await ai.models.generateContent({
-    model: "gemma-4-26b-a4b-it",
-    contents: [{ role: "user", parts: [{ text: playerMessage }] }],
-    config: {
-      systemInstruction: sysPrompt,
-      maxOutputTokens: 120,
-      temperature: 0.85
+      console.error("npc/chat: ElevenLabs TTS failed:", detail);
+      return res.json({ reply, audioUrl: "", ttsError: detail });
     }
-  });
-  const reply = getText(response);
 
-  const voiceId = NPC_VOICE_IDS[npcName] || NPC_VOICE_IDS.Librarian;
+    let audioUrl = "";
+    try {
+      audioUrl = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { resource_type: "video", folder: "memoryquest/audio", format: "mp3" },
+          (err, uploadResult) => (err ? reject(err) : resolve(uploadResult.secure_url))
+        );
+        const readable = new Readable();
+        readable.push(audioBuffer);
+        readable.push(null);
+        readable.pipe(stream);
+      });
+    } catch (err) {
+      console.error("npc/chat: Cloudinary upload failed:", err?.message || err);
+    }
 
-  if (
-    !process.env.ELEVENLABS_API_KEY ||
-    !voiceId ||
-    voiceId === "TBD" ||
-    voiceId === "PASTE_ELEVENLABS_VOICE_ID_HERE"
-  ) {
-    return res.json({ reply, audioUrl: "" });
+    return res.json({ reply, audioUrl });
+  } catch (err) {
+    console.error("npc/chat: unexpected error:", err?.message || err);
+    return res
+      .status(500)
+      .json({ reply: "I'm here.", audioUrl: "", error: err?.message || "internal" });
   }
-
-  const audioRes = await axios.post(
-    `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
-    {
-      text: reply,
-      model_id: "eleven_monolingual_v1",
-      voice_settings: { stability: 0.72, similarity_boost: 0.8 }
-    },
-    {
-      headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY },
-      responseType: "arraybuffer"
-    }
-  );
-
-  const audioUrl = await new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      { resource_type: "video", folder: "memoryquest/audio", format: "mp3" },
-      (err, uploadResult) => (err ? reject(err) : resolve(uploadResult.secure_url))
-    );
-    const readable = new Readable();
-    readable.push(Buffer.from(audioRes.data));
-    readable.push(null);
-    readable.pipe(stream);
-  });
-
-  return res.json({ reply, audioUrl });
 });
 
 module.exports = router;

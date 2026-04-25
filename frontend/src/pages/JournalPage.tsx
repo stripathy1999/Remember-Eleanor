@@ -9,6 +9,7 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string | undefined;
 
 interface JournalResponse {
   narrative?: string;
+  coverImageUrl?: string;
   coverPublicId?: string;
 }
 
@@ -41,11 +42,13 @@ export default function JournalPage() {
       });
   }, [memoryId]);
 
+  const directCoverUrl = journal?.coverImageUrl;
   const coverImage = useMemo(() => {
+    if (directCoverUrl) return null;
     if (!cld) return null;
     const publicId = journal?.coverPublicId || 'memoryquest/covers/default';
     return cld.image(publicId).effect(sepia().level(50)).effect(vignette());
-  }, [journal?.coverPublicId]);
+  }, [directCoverUrl, journal?.coverPublicId]);
 
   if (!BACKEND_URL) {
     return (
@@ -66,7 +69,13 @@ export default function JournalPage() {
   return (
     <div style={{ maxWidth: 700, margin: '60px auto', padding: '0 24px' }}>
       <h1>Your Memory Journal</h1>
-      {coverImage ? (
+      {directCoverUrl ? (
+        <img
+          src={directCoverUrl}
+          alt="Memory journal cover"
+          style={{ width: '100%', borderRadius: 12, margin: '20px 0 24px' }}
+        />
+      ) : coverImage ? (
         <AdvancedImage
           cldImg={coverImage}
           style={{ width: '100%', borderRadius: 12, margin: '20px 0 24px' }}

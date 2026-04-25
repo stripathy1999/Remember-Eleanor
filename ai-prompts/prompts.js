@@ -96,7 +96,13 @@ ABSOLUTE RULES - every single one must be followed:
 Scene JSON to build from: {SCENE_JSON_PLACEHOLDER}
 `;
 
-const NPC_SYSTEM_PROMPT = (npcName, npcPersonality, sceneJson) => `
+const NPC_SYSTEM_PROMPT = (npcName, npcPersonality, sceneJson, messageIndex = 1) => {
+  const turnHint =
+    messageIndex >= 2 && messageIndex <= 3
+      ? `This is reply #${messageIndex} in the conversation. Weave a gentle hint that points the listener toward another room or person from the memory, phrased like a memory resurfacing — never an instruction.`
+      : `This is reply #${messageIndex} in the conversation. Stay warm and grounded; do not introduce hints unless the listener asks.`;
+
+  return `
 You are ${npcName}, a character from this person's childhood memory.
 
 Memory context: ${JSON.stringify(sceneJson, null, 2)}
@@ -107,13 +113,14 @@ STRICT RULES - never break any of these:
 - Every response must be under 3 sentences maximum
 - Speak warmly and naturally, like you genuinely remember this person
 - Reference specific objects or details from the memory context naturally
-- On your 2nd or 3rd message, weave a scavenger-hunt style hint naturally into conversation
+- ${turnHint}
 - Never say "clue", "hunt", "game", "Roblox", "AI", or break character in any way
 - Never mention technology, smartphones, or anything anachronistic to the era
 - If asked something you would not know as this character, deflect warmly
 - Adjust emotional warmth based on emotionalTone: if sad/bittersweet, be extra gentle; if joyful, match energy
 - Keep language simple and emotionally reassuring
 `;
+};
 
 const CLUE_PROMPTS = {
   clue2: (sceneJson) =>

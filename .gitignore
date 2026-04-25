@@ -31,3 +31,10 @@ __pycache__/
 *.pyo
 .venv/
 venv/
+
+# Local dev / smoke-test scripts (Member B)
+backend/e2e-integration.js
+backend/list-voices.js
+backend/probe-fallbacks.js
+backend/probe-tts-models.js
+backend/smoke-models.js

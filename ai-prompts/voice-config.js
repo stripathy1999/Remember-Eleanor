@@ -1,9 +1,14 @@
-// Replace placeholders with real Voice IDs from ElevenLabs Voice Design.
+// Premade ElevenLabs voices verified against this account's API key (smoke-tested).
+// Swap any entry for a custom Voice Design ID later by replacing the value below.
+//   Librarian -> Sarah   (Mature, Reassuring, Confident)
+//   Teacher   -> George  (Warm, Captivating Storyteller)
+//   Friend    -> Jessica (Playful, Bright, Warm)
+//   Narrator  -> River   (Relaxed, Neutral, Informative)
 const NPC_VOICE_IDS = {
-  Librarian: "PASTE_ELEVENLABS_VOICE_ID_HERE",
-  Teacher: "PASTE_ELEVENLABS_VOICE_ID_HERE",
-  Friend: "PASTE_ELEVENLABS_VOICE_ID_HERE",
-  Narrator: "PASTE_ELEVENLABS_VOICE_ID_HERE"
+  Librarian: "EXAVITQu4vr4xnSDxMaL",
+  Teacher: "JBFqnCBsd6RMkjVDRZzb",
+  Friend: "cgSgspJ2msm6clMCkdW9",
+  Narrator: "SAz9YHcvj6GT2YYXdXww"
 };
 
 const NPC_PERSONALITIES = {

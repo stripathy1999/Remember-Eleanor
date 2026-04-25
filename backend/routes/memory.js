@@ -30,13 +30,13 @@ router.post("/transcribe", async (req, res) => {
 });
 
 router.post("/generate-world", async (req, res) => {
-  const { memoryId } = req.body;
-  const memory = await Memory.findById(memoryId);
-  if (!memory) {
-    return res.status(404).json({ error: "Memory not found" });
-  }
-
   try {
+    const { memoryId } = req.body;
+    const memory = memoryId ? await Memory.findById(memoryId).catch(() => null) : null;
+    if (!memory) {
+      return res.status(404).json({ error: "Memory not found" });
+    }
+
     const sceneJson = await extractScene(memory);
     const luaCode = await generateLua(sceneJson);
     const textureUrls = generateTextureUrls(sceneJson);
@@ -48,17 +48,19 @@ router.post("/generate-world", async (req, res) => {
       luaCode,
       cloudinaryAssets: textureUrls,
       embedding
+    }).catch((err) => {
+      console.error("generate-world: Memory.update failed:", err?.message || err);
     });
 
-    res.json({
+    return res.json({
       ok: rResult.ok,
       joinUrl: `https://www.roblox.com/games/${process.env.ROBLOX_PLACE_ID || ""}`,
       memoryId,
       robloxResult: rResult
     });
   } catch (err) {
-    console.error("generate-world error:", err);
-    res.status(500).json({ error: err.message });
+    console.error("generate-world error:", err?.message || err);
+    return res.status(500).json({ error: err?.message || "internal" });
   }
 });
 
@@ -126,18 +128,22 @@ function generateTextureUrls(_sceneJson) {
 }
 
 async function getEmbedding(text) {
-  const response = await ai.models.embedContent({
-    model: "text-embedding-004",
-    contents: text
-  });
+  // Pinned to 768 dimensions to match the Atlas vector index that was created
+  // for text-embedding-004. gemini-embedding-2-preview defaults to 3072 dims.
+  try {
+    const response = await ai.models.embedContent({
+      model: "gemini-embedding-2-preview",
+      contents: text,
+      config: { outputDimensionality: 768 }
+    });
 
-  if (response?.embeddings?.[0]?.values) {
-    return response.embeddings[0].values;
+    if (response?.embeddings?.[0]?.values) return response.embeddings[0].values;
+    if (response?.embedding?.values) return response.embedding.values;
+    return [];
+  } catch (err) {
+    console.error("getEmbedding failed:", err?.message || err);
+    return [];
   }
-  if (response?.embedding?.values) {
-    return response.embedding.values;
-  }
-  return [];
 }
 
 function getText(response) {
@@ -154,59 +160,63 @@ async function executeInRoblox(luaCode) {
     return { ok: false, error: "Missing Roblox Open Cloud env vars" };
   }
 
-  const create = await axios.post(
-    `https://apis.roblox.com/cloud/v2/universes/${universeId}/places/${placeId}/luau-execution-sessions`,
-    { script: luaCode, timeout: 30 },
-    {
-      headers: {
-        "x-api-key": process.env.ROBLOX_API_KEY,
-        "Content-Type": "application/json"
-      }
-    }
-  );
+  const headers = {
+    "x-api-key": process.env.ROBLOX_API_KEY,
+    "Content-Type": "application/json"
+  };
 
-  const path = create.data.path;
-  for (let i = 0; i < 15; i += 1) {
+  // Open Cloud renamed the resource: it is now `luau-execution-session-tasks`,
+  // not `luau-execution-sessions`. Scope required: universe.place.luau-execution-session:write
+  const createUrl = `https://apis.roblox.com/cloud/v2/universes/${universeId}/places/${placeId}/luau-execution-session-tasks`;
+
+  let create;
+  try {
+    create = await axios.post(
+      createUrl,
+      { script: luaCode, timeout: "30s" },
+      { headers, timeout: 15000 }
+    );
+  } catch (err) {
+    const status = err?.response?.status;
+    const detail =
+      err?.response?.data?.message ||
+      err?.response?.data?.errors?.[0]?.message ||
+      err?.message ||
+      "unknown roblox error";
+    return { ok: false, error: `roblox create ${status || ""}: ${detail}` };
+  }
+
+  const path = create.data?.path;
+  if (!path) return { ok: false, error: "roblox: no task path returned" };
+
+  for (let i = 0; i < 20; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    const status = await axios.get(`https://apis.roblox.com/cloud/v2/${path}`, {
-      headers: { "x-api-key": process.env.ROBLOX_API_KEY }
-    });
-    if (status.data.state === "COMPLETE") return { ok: true };
-    if (status.data.state === "FAILED") {
-      return { ok: false, error: status.data.error || "execution failed" };
+    let status;
+    try {
+      status = await axios.get(`https://apis.roblox.com/cloud/v2/${path}`, {
+        headers,
+        timeout: 10000
+      });
+    } catch (err) {
+      const code = err?.response?.status;
+      const detail = err?.response?.data?.message || err?.message;
+      return { ok: false, error: `roblox poll ${code || ""}: ${detail}` };
+    }
+    const state = status.data?.state;
+    if (state === "COMPLETE") return { ok: true, taskPath: path };
+    if (state === "FAILED" || state === "CANCELLED") {
+      return {
+        ok: false,
+        error: status.data?.error?.message || `execution ${state.toLowerCase()}`
+      };
     }
   }
 
-  return { ok: false, error: "timeout after 30s" };
+  return { ok: false, error: "timeout after 40s" };
 }
 
 // Roblox calls this when the player advances to the next clue.
-// Member B can replace the body with Gemini-generated clue text per memory.
-router.post("/clue", async (req, res) => {
-  const { memoryId, clueId } = req.body || {};
-  const fallback = {
-    1: "Someone in this school always knew where every book was. Find them.",
-    2: "Look for the place where every name was once written by hand.",
-    3: "Find the cabinet that remembers every win — gold, dust, and pride."
-  };
-
-  try {
-    const memory = memoryId ? await Memory.findById(memoryId) : null;
-    const generated = memory?.sceneJson?.clues?.[String(clueId)];
-    return res.json({
-      ok: true,
-      clueId,
-      clueText: generated || fallback[clueId] || "Follow the next memory anchor."
-    });
-  } catch (err) {
-    return res.json({
-      ok: true,
-      clueId,
-      clueText: fallback[clueId] || "Follow the next memory anchor."
-    });
-  }
-});
-
+// Uses Member B's CLUE_PROMPTS via Gemma 4 small variant for fast, cheap clue text.
 router.post("/clue", async (req, res) => {
   const { memoryId, clueId } = req.body;
   const memory = memoryId ? await Memory.findById(memoryId).catch(() => null) : null;
@@ -238,29 +248,34 @@ router.post("/clue", async (req, res) => {
 });
 
 router.get("/similar/:memoryId", async (req, res) => {
-  const memory = await Memory.findById(req.params.memoryId);
-  if (!memory?.embedding) return res.json({ similar: [] });
+  try {
+    const memory = await Memory.findById(req.params.memoryId).catch(() => null);
+    if (!memory?.embedding?.length) return res.json({ similar: [] });
 
-  const similar = await Memory.aggregate([
-    {
-      $vectorSearch: {
-        index: "memory_embedding_index",
-        path: "embedding",
-        queryVector: memory.embedding,
-        numCandidates: 50,
-        limit: 5
+    const similar = await Memory.aggregate([
+      {
+        $vectorSearch: {
+          index: "memory_embedding_index",
+          path: "embedding",
+          queryVector: memory.embedding,
+          numCandidates: 50,
+          limit: 5
+        }
+      },
+      {
+        $project: {
+          rawTranscript: 1,
+          sceneJson: 1,
+          score: { $meta: "vectorSearchScore" }
+        }
       }
-    },
-    {
-      $project: {
-        rawTranscript: 1,
-        sceneJson: 1,
-        score: { $meta: "vectorSearchScore" }
-      }
-    }
-  ]);
+    ]);
 
-  return res.json({ similar });
+    return res.json({ similar });
+  } catch (err) {
+    console.error("similar error:", err?.message || err);
+    return res.json({ similar: [], error: err?.message || "internal" });
+  }
 });
 
 module.exports = router;

@@ -35,6 +35,20 @@ app.get("/health", (req, res) =>
   res.json({ ok: true, service: "MemoryQuest", time: new Date() })
 );
 
+app.use((err, _req, res, _next) => {
+  console.error("express error:", err?.message || err);
+  res.status(500).json({ error: err?.message || "internal" });
+});
+
+process.on("unhandledRejection", (reason) => {
+  const msg = reason?.message || reason?.toString?.() || "unknown";
+  console.error("unhandledRejection:", String(msg).slice(0, 300));
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("uncaughtException:", err?.message || err);
+});
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log("Server running on port", port);
