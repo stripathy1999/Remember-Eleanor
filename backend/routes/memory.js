@@ -46,10 +46,18 @@ router.post("/generate-world", async (req, res) => {
     const luaCode = await generateLua(sceneJson);
     const textureUrls = generateTextureUrls(sceneJson);
 
-    const [embedding, rResult] = await Promise.all([
-      getEmbedding(JSON.stringify(sceneJson)),
-      executeInRoblox(luaCode)
-    ]);
+    const placeId = process.env.ROBLOX_PLACE_ID || "default";
+    const embedding = await getEmbedding(JSON.stringify(sceneJson));
+
+    const axios = require("axios");
+    const queueUrl = `http://localhost:${process.env.PORT || 3000}/roblox/queue-lua`;
+    let rResult = { ok: false, error: "queue failed" };
+    try {
+      await axios.post(queueUrl, { placeId, luaCode, memoryId });
+      rResult = { ok: true, method: "poll-queue" };
+    } catch (err) {
+      console.error("queue-lua failed:", err?.message);
+    }
 
     await Memory.findByIdAndUpdate(memoryId, {
       sceneJson,

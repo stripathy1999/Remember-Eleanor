@@ -30,6 +30,7 @@ app.use("/session", require("./routes/session"));
 app.use("/journal", require("./routes/journal"));
 app.use("/verify", require("./routes/verify"));
 app.use("/caregiver", require("./routes/caregiver"));
+app.use("/roblox", require("./routes/roblox"));
 
 app.get("/health", (req, res) =>
   res.json({ ok: true, service: "MemoryQuest", time: new Date() })

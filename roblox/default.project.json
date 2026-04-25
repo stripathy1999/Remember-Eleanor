@@ -12,6 +12,9 @@
       },
       "SessionLogger": {
         "$path": "src/server/SessionLogger.server.lua"
+      },
+      "LuaPoller": {
+        "$path": "src/server/LuaPoller.server.lua"
       }
     },
     "StarterPlayer": {
