@@ -27,11 +27,12 @@ export default function JournalPage() {
     if (!memoryId || !BACKEND_URL) return;
 
     axios
-      .post(`${BACKEND_URL}/journal/generate`, { memoryId, userId: 'user_demo' })
+      .post(`${BACKEND_URL}/journal/generate`, { memoryId, userId: memoryId })
       .then((response) => setJournal(response.data ?? {}))
       .catch((requestError) => {
         console.error(requestError);
         setError('Unable to generate journal right now.');
+        setJournal({});
       });
 
     axios

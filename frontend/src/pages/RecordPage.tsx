@@ -24,9 +24,7 @@ export default function RecordPage() {
     [submitting, transcript, typedMemory]
   );
 
-  const handleStop = useCallback(async () => {
-    stop();
-
+  const submitMemory = useCallback(async () => {
     const fullTranscript = `${transcript} ${typedMemory}`.trim();
     if (!fullTranscript) return;
 
@@ -58,12 +56,12 @@ export default function RecordPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [getEmotion, navigate, photoPublicId, stop, transcript, typedMemory]);
+  }, [getEmotion, navigate, photoPublicId, transcript, typedMemory]);
 
   const handleRecordButton = useCallback(async () => {
     setError('');
     if (recording) {
-      await handleStop();
+      stop();
       return;
     }
 
@@ -73,7 +71,7 @@ export default function RecordPage() {
       console.error(startError);
       setError('Microphone access failed. Confirm permissions and ElevenLabs key.');
     }
-  }, [handleStop, recording, start]);
+  }, [recording, start, stop]);
 
   useEffect(() => {
     const onGlobalKeydown = (event: KeyboardEvent) => {
@@ -161,7 +159,7 @@ export default function RecordPage() {
       {!recording && canSubmit && (
         <button
           type="button"
-          onClick={() => void handleStop()}
+          onClick={() => void submitMemory()}
           disabled={submitting}
           style={{
             marginTop: 24,

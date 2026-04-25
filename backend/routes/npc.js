@@ -61,7 +61,13 @@ router.post("/chat", async (req, res) => {
       reply = "I'm here. Tell me what you remember.";
     }
 
-    const voiceId = NPC_VOICE_IDS[npcName] || NPC_VOICE_IDS.Librarian;
+    const ANCHOR_TO_ROLE = {
+      LibrarianSpot: "Librarian",
+      TeacherSpot: "Teacher",
+      FriendSpot: "Friend"
+    };
+    const voiceRole = ANCHOR_TO_ROLE[npcName] || npcName;
+    const voiceId = NPC_VOICE_IDS[voiceRole] || NPC_VOICE_IDS[npcName] || NPC_VOICE_IDS.Librarian;
 
     if (
       !process.env.ELEVENLABS_API_KEY ||

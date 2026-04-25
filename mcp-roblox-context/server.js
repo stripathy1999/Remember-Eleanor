@@ -1,4 +1,5 @@
-require("dotenv").config({ path: "../backend/.env" });
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "..", "backend", ".env") });
 const { Server } = require("@modelcontextprotocol/sdk/server/index.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
 const {
@@ -46,7 +47,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (name === "validate_lua") {
     try {
       const create = await axios.post(
-        `https://apis.roblox.com/cloud/v2/universes/${process.env.ROBLOX_UNIVERSE_ID}/places/${process.env.ROBLOX_PLACE_ID}/luau-execution-sessions`,
+        `https://apis.roblox.com/cloud/v2/universes/${process.env.ROBLOX_UNIVERSE_ID}/places/${process.env.ROBLOX_PLACE_ID}/luau-execution-session-tasks`,
         { script: args.code, timeout: 12 },
         { headers: { "x-api-key": process.env.ROBLOX_API_KEY } }
       );

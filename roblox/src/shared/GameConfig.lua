@@ -1,7 +1,7 @@
 local Config = {}
 
 -- Update this as soon as Member A shares the deployed Vultr host.
-Config.BACKEND_URL = "http://YOUR_VULTR_IP:3000"
+Config.BACKEND_URL = "http://104.238.140.128:3000"
 
 Config.ENDPOINTS = {
 	npc_chat = Config.BACKEND_URL .. "/npc/chat",

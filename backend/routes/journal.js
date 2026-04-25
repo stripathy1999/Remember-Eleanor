@@ -23,7 +23,7 @@ router.post("/generate", async (req, res) => {
     let narrative;
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemma-4-31b-it",
         contents: prompt,
         config: { temperature: 0.4, maxOutputTokens: 1200 }
       });

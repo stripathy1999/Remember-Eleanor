@@ -17,16 +17,21 @@ const SCENE_PROMPT = SCENE_EXTRACTION_PROMPT;
 const LUA_PROMPT = LUA_GENERATION_PROMPT;
 
 router.post("/transcribe", async (req, res) => {
-  const { transcript, userId, emotionDetected, keystrokeEmotion, photoPublicId } =
-    req.body;
-  const memory = await Memory.create({
-    userId,
-    rawTranscript: transcript,
-    emotionDetected,
-    keystrokeEmotion,
-    photoPublicId
-  });
-  res.json({ memoryId: memory._id, ok: true });
+  try {
+    const { transcript, userId, emotionDetected, keystrokeEmotion, photoPublicId } =
+      req.body;
+    const memory = await Memory.create({
+      userId,
+      rawTranscript: transcript,
+      emotionDetected,
+      keystrokeEmotion,
+      photoPublicId
+    });
+    res.json({ memoryId: memory._id, ok: true });
+  } catch (err) {
+    console.error("transcribe error:", err?.message || err);
+    res.status(500).json({ ok: false, error: err?.message || "internal" });
+  }
 });
 
 router.post("/generate-world", async (req, res) => {
@@ -91,7 +96,10 @@ async function extractScene(memory) {
 
   const response = await ai.models.generateContent({
     model: "gemma-4-31b-it",
-    contents: [{ role: "user", parts: userParts }]
+    contents: [{ role: "user", parts: userParts }],
+    config: {
+      thinkingConfig: { thinkingLevel: "high" }
+    }
   });
 
   return JSON.parse(getText(response).replace(/```json|```/g, "").trim());
@@ -105,7 +113,11 @@ async function generateLua(sceneJson) {
   const response = await ai.models.generateContent({
     model: "gemma-4-31b-it",
     contents: prompt,
-    config: { temperature: 0.4, maxOutputTokens: 2000 }
+    config: {
+      temperature: 0.4,
+      maxOutputTokens: 2000,
+      thinkingConfig: { thinkingLevel: "high" }
+    }
   });
   return getText(response).replace(/```lua|```/g, "").trim();
 }

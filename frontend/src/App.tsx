@@ -31,7 +31,7 @@ function App() {
           MemoryQuest
         </NavLink>
         <nav>
-          <NavLink to="/" end style={navLinkStyle}>
+          <NavLink to="/record" style={navLinkStyle}>
             Record
           </NavLink>
           <NavLink to="/caregiver-verify" style={navLinkStyle}>
