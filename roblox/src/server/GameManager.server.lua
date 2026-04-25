@@ -24,13 +24,21 @@ local GameState = getOrCreateRemote("GameState", "RemoteEvent")
 local playerState = {} -- [userId] = { currentClue = number, memoryId = string }
 
 local function safePost(endpoint, payload)
-	return pcall(function()
+	local ok, response = pcall(function()
 		return HttpService:PostAsync(
 			endpoint,
 			HttpService:JSONEncode(payload),
 			Enum.HttpContentType.ApplicationJson
 		)
 	end)
+	if not ok then
+		warn(string.format(
+			"[GameManager] HTTP POST failed for %s: %s. " ..
+			"Check Game Settings > Allow HTTP Requests and BACKEND_URL in GameConfig.lua.",
+			endpoint, tostring(response)
+		))
+	end
+	return ok, response
 end
 
 local function decodeJson(raw)

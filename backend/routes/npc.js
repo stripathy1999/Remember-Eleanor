@@ -35,7 +35,7 @@ router.post("/chat", async (req, res) => {
   const personality = npcPersonality || NPC_PERSONALITIES[npcName] || "warm and kind";
   const sysPrompt = NPC_SYSTEM_PROMPT(npcName, personality, scene);
   const response = await ai.models.generateContent({
-    model: "gemma-4-12b-it",
+    model: "gemma-4-26b-a4b-it",
     contents: [{ role: "user", parts: [{ text: playerMessage }] }],
     config: {
       systemInstruction: sysPrompt,

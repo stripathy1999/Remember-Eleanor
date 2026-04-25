@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local UIS = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("GameConfig"))
 local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
@@ -15,18 +16,43 @@ local ClientLog = RemoteEvents:WaitForChild("ClientLog")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local dialogueUI = playerGui:WaitForChild("DialogueUI")
-local dialogueFrame = dialogueUI:WaitForChild("DialogueFrame")
-local npcNameLabel = dialogueFrame:WaitForChild("NPCName")
-local npcTextLabel = dialogueFrame:WaitForChild("NPCText")
-local playerInput = dialogueFrame:WaitForChild("PlayerInput")
-local sendButton = dialogueFrame:WaitForChild("SendButton")
-local closeButton = dialogueFrame:WaitForChild("CloseButton")
-local clueFrame = dialogueUI:WaitForChild("ClueFrame")
-local clueText = clueFrame:WaitForChild("ClueText")
+
+-- WaitForChild with a timeout so we surface missing UI as a warning
+-- instead of hanging the whole script forever.
+local function waitWithWarning(parent, name, seconds)
+	local child = parent:WaitForChild(name, seconds or 10)
+	if not child then
+		warn(string.format(
+			"[ClientController] Missing UI element '%s' under '%s' after %ds. " ..
+			"Build DialogueUI in StarterGui per roblox/README.md.",
+			name, parent:GetFullName(), seconds or 10
+		))
+	end
+	return child
+end
+
+local dialogueUI = waitWithWarning(playerGui, "DialogueUI")
+if not dialogueUI then
+	return
+end
+
+local dialogueFrame = waitWithWarning(dialogueUI, "DialogueFrame")
+local clueFrame = waitWithWarning(dialogueUI, "ClueFrame")
+if not dialogueFrame or not clueFrame then
+	return
+end
+
+local npcNameLabel = waitWithWarning(dialogueFrame, "NPCName")
+local npcTextLabel = waitWithWarning(dialogueFrame, "NPCText")
+local playerInput = waitWithWarning(dialogueFrame, "PlayerInput")
+local sendButton = waitWithWarning(dialogueFrame, "SendButton")
+local closeButton = waitWithWarning(dialogueFrame, "CloseButton")
+local clueText = waitWithWarning(clueFrame, "ClueText")
+if not (npcNameLabel and npcTextLabel and playerInput and sendButton and closeButton and clueText) then
+	return
+end
 
 local currentNPC = nil
-local completedClues = {}
 local npcSound = Instance.new("Sound")
 npcSound.Name = "NpcVoicePlayback"
 npcSound.Parent = SoundService
@@ -78,8 +104,12 @@ local function sendPlayerMessage()
 	playerInput.Text = ""
 end
 
-task.wait(4)
-showClue("Someone in this school always knew where every book was. Find them.")
+-- Show opening clue without blocking the script. Earlier this used a top-level
+-- task.wait(4) which delayed every Connect() call below by 4 seconds, so the
+-- player could press E and nothing would happen.
+task.delay(4, function()
+	showClue("Someone in this school always knew where every book was. Find them.")
+end)
 
 ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeredPlayer)
 	if triggeredPlayer ~= player then
@@ -115,8 +145,16 @@ TalkToNPC.OnClientEvent:Connect(function(data)
 	end
 
 	if data.audioUrl and data.audioUrl ~= "" then
-		npcSound.SoundId = data.audioUrl
-		npcSound:Play()
+		-- Sound.SoundId only accepts rbxassetid:// in production; arbitrary
+		-- HTTPS Cloudinary URLs will warn and not play. Wrap so the script
+		-- never crashes if Roblox refuses the URL.
+		local ok, err = pcall(function()
+			npcSound.SoundId = data.audioUrl
+			npcSound:Play()
+		end)
+		if not ok then
+			warn("[ClientController] Could not play NPC audio:", err)
+		end
 	end
 end)
 
@@ -143,34 +181,61 @@ GameState.OnClientEvent:Connect(function(data)
 	end
 end)
 
-local function setupClueTouch(objectName, clueId)
-	local object = workspace:FindFirstChild(objectName, true)
-	if not object then
-		warn("[ClientController] Missing clue object:", objectName)
+-- Throttled clue trigger. We do NOT disconnect after the first touch because
+-- the server enforces strict clue ordering and may reject an out-of-order
+-- touch; the player must be able to revisit the part later.
+local lastTouchAt = {}
+local function setupClueTouch(object, objectName, clueId)
+	if not object or not object:IsA("BasePart") then
 		return
 	end
 
-	local touchConnection
-	touchConnection = object.Touched:Connect(function(hit)
-		if completedClues[clueId] then
+	object.Touched:Connect(function(hit)
+		local character = player.Character
+		if not character or not hit:IsDescendantOf(character) then
 			return
 		end
 
-		local character = player.Character
-		if character and hit:IsDescendantOf(character) then
-			completedClues[clueId] = true
-			ClueFound:FireServer(clueId, objectName)
-			emitClientLog("clue_touch", { clueId = clueId, object = objectName })
-			if touchConnection then
-				touchConnection:Disconnect()
-			end
+		local now = os.clock()
+		if lastTouchAt[clueId] and now - lastTouchAt[clueId] < 1.5 then
+			return
 		end
+		lastTouchAt[clueId] = now
+
+		ClueFound:FireServer(clueId, objectName)
+		emitClientLog("clue_touch", { clueId = clueId, object = objectName })
 	end)
 end
 
-setupClueTouch("NoticeBoard", 1)
-setupClueTouch("CardCatalog", 2)
-setupClueTouch("TrophyCabinet", 3)
+-- Clue parts (NoticeBoard, CardCatalog, TrophyCabinet) are spawned by Member
+-- A's Execute Luau call AFTER the player joins, so we must look for them
+-- continuously, not just once at script start.
+local clueMap = {
+	NoticeBoard = 1,
+	CardCatalog = 2,
+	TrophyCabinet = 3,
+}
+local wired = {}
+
+local function tryWireClue(instance)
+	if not instance then
+		return
+	end
+	local clueId = clueMap[instance.Name]
+	if not clueId or wired[instance] then
+		return
+	end
+	if not instance:IsA("BasePart") then
+		return
+	end
+	wired[instance] = true
+	setupClueTouch(instance, instance.Name, clueId)
+end
+
+for _, descendant in ipairs(Workspace:GetDescendants()) do
+	tryWireClue(descendant)
+end
+Workspace.DescendantAdded:Connect(tryWireClue)
 
 UIS.InputBegan:Connect(function(input, processed)
 	if processed then

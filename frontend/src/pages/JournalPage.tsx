@@ -9,6 +9,7 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string | undefined;
 
 interface JournalResponse {
   narrative?: string;
+  coverPublicId?: string;
 }
 
 interface SimilarMemory {
@@ -26,7 +27,7 @@ export default function JournalPage() {
 
     axios
       .post(`${BACKEND_URL}/journal/generate`, { memoryId, userId: 'user_demo' })
-      .then((response) => setJournal(response.data))
+      .then((response) => setJournal(response.data ?? {}))
       .catch((requestError) => {
         console.error(requestError);
         setError('Unable to generate journal right now.');
@@ -40,20 +41,26 @@ export default function JournalPage() {
       });
   }, [memoryId]);
 
-  const coverImage = useMemo(
-    () =>
-      cld
-        ? cld.image('memoryquest/covers/default').effect(sepia().level(50)).effect(vignette())
-        : null,
-    []
-  );
+  const coverImage = useMemo(() => {
+    if (!cld) return null;
+    const publicId = journal?.coverPublicId || 'memoryquest/covers/default';
+    return cld.image(publicId).effect(sepia().level(50)).effect(vignette());
+  }, [journal?.coverPublicId]);
 
   if (!BACKEND_URL) {
-    return <div style={{ textAlign: 'center', marginTop: '30vh' }}>Set VITE_BACKEND_URL first.</div>;
+    return (
+      <div style={{ textAlign: 'center', marginTop: '30vh' }}>
+        Set VITE_BACKEND_URL first.
+      </div>
+    );
   }
 
   if (!journal) {
-    return <div style={{ textAlign: 'center', marginTop: '30vh' }}>Generating your journal...</div>;
+    return (
+      <div style={{ textAlign: 'center', marginTop: '30vh' }}>
+        Generating your journal...
+      </div>
+    );
   }
 
   return (

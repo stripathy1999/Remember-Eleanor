@@ -45,6 +45,11 @@ Returns basic service metadata.
 - `GET /memory/similar/:memoryId`
   - Response: `{ similar: [...] }`
 
+- `POST /memory/clue`
+  - Body: `{ memoryId, clueId }`
+  - Response: `{ ok, clueId, clueText }`
+  - Used by the Roblox `GameManager` clue chain. Falls back to defaults if no Gemini clues are stored on the memory.
+
 ### NPC
 
 - `POST /npc/chat`

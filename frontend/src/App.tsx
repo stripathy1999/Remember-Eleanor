@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import './App.css';
 import CaregiverVerifyPage from './pages/CaregiverVerifyPage';
 import CareNetworkPage from './pages/CareNetworkPage';
@@ -8,9 +8,38 @@ import LandingPage from './pages/LandingPage';
 import LoadingPage from './pages/LoadingPage';
 import RecordPage from './pages/RecordPage';
 
+const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
+  color: isActive ? '#fb923c' : '#c8d0eb',
+  marginRight: 18,
+  textDecoration: 'none',
+  fontWeight: isActive ? 600 : 400,
+});
+
 function App() {
   return (
     <div className="app-shell">
+      <header
+        style={{
+          padding: '18px 28px',
+          borderBottom: '1px solid #1c2233',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <NavLink to="/" style={{ color: '#ecf1ff', textDecoration: 'none', fontWeight: 700 }}>
+          MemoryQuest
+        </NavLink>
+        <nav>
+          <NavLink to="/" end style={navLinkStyle}>
+            Record
+          </NavLink>
+          <NavLink to="/caregiver-verify" style={navLinkStyle}>
+            Caregiver
+          </NavLink>
+        </nav>
+      </header>
+
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/record" element={<RecordPage />} />

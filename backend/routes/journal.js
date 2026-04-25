@@ -19,7 +19,7 @@ router.post("/generate", async (req, res) => {
 
   const prompt = JOURNAL_PROMPT(session?.events || [], memory?.sceneJson || {});
   const response = await ai.models.generateContent({
-    model: "gemma-4-27b-it",
+    model: "gemma-4-31b-it",
     contents: prompt,
     config: { temperature: 0.4, maxOutputTokens: 1200 }
   });

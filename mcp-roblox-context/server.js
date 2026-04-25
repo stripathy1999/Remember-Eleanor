@@ -1,6 +1,10 @@
 require("dotenv").config({ path: "../backend/.env" });
 const { Server } = require("@modelcontextprotocol/sdk/server/index.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
+const {
+  ListToolsRequestSchema,
+  CallToolRequestSchema
+} = require("@modelcontextprotocol/sdk/types.js");
 const axios = require("axios");
 
 const server = new Server(
@@ -10,7 +14,7 @@ const server = new Server(
 
 let lastBuildStatus = { ok: null, timestamp: null };
 
-server.setRequestHandler("tools/list", async () => ({
+server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
       name: "validate_lua",
@@ -36,7 +40,7 @@ server.setRequestHandler("tools/list", async () => ({
   ]
 }));
 
-server.setRequestHandler("tools/call", async (req) => {
+server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: args } = req.params;
 
   if (name === "validate_lua") {

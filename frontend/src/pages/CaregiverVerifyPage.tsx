@@ -1,21 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IDKitRequestWidget, orbLegacy, type IDKitResult } from '@worldcoin/idkit';
+import type { ComponentProps } from 'react';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string | undefined;
 const WORLD_ID_APP_ID = import.meta.env.VITE_WORLD_ID_APP_ID as `app_${string}` | undefined;
 
-const rpContext = {
-  rp_id: 'rp_memoryquest_placeholder',
-  nonce: `nonce_${Date.now()}`,
-  created_at: Math.floor(Date.now() / 1000),
-  expires_at: Math.floor(Date.now() / 1000) + 600,
-  signature: 'backend-signed-rp-context-required',
-};
+type RpContext = ComponentProps<typeof IDKitRequestWidget>['rp_context'];
+
+/**
+ * The relying-party context object must be signed by the backend (Member A).
+ * In production this comes from `GET /verify/caregiver/init`. For local demo
+ * we generate a placeholder per click — World ID will reject it, which is
+ * expected until the backend route is live.
+ */
+async function fetchRpContext(): Promise<RpContext> {
+  if (BACKEND_URL) {
+    try {
+      const { data } = await axios.get(`${BACKEND_URL}/verify/caregiver/init`);
+      if (data?.rp_context) return data.rp_context as RpContext;
+    } catch (error) {
+      console.warn('Backend rp_context endpoint not available, using local placeholder.', error);
+    }
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    rp_id: 'rp_memoryquest_placeholder',
+    nonce: `nonce_${now}_${Math.random().toString(36).slice(2, 10)}`,
+    created_at: now,
+    expires_at: now + 600,
+    signature: 'backend-signed-rp-context-required',
+  };
+}
 
 export default function CaregiverVerifyPage() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [rpContext, setRpContext] = useState<RpContext | null>(null);
+  const [loadingContext, setLoadingContext] = useState(false);
+
+  useEffect(() => {
+    if (!open || rpContext) return;
+    setLoadingContext(true);
+    fetchRpContext()
+      .then(setRpContext)
+      .finally(() => setLoadingContext(false));
+  }, [open, rpContext]);
 
   const verify = () => {
     if (!WORLD_ID_APP_ID) {
@@ -26,6 +58,7 @@ export default function CaregiverVerifyPage() {
       alert('Missing VITE_BACKEND_URL configuration.');
       return;
     }
+    setRpContext(null);
     setOpen(true);
   };
 
@@ -39,6 +72,7 @@ export default function CaregiverVerifyPage() {
       <button
         type="button"
         onClick={verify}
+        disabled={loadingContext}
         style={{
           marginTop: 26,
           fontSize: 16,
@@ -47,13 +81,14 @@ export default function CaregiverVerifyPage() {
           borderRadius: 10,
           background: '#2563eb',
           color: '#fff',
-          cursor: 'pointer',
+          cursor: loadingContext ? 'wait' : 'pointer',
+          opacity: loadingContext ? 0.7 : 1,
         }}
       >
-        Verify with World ID
+        {loadingContext ? 'Preparing verification...' : 'Verify with World ID'}
       </button>
 
-      {WORLD_ID_APP_ID && BACKEND_URL && (
+      {WORLD_ID_APP_ID && BACKEND_URL && rpContext && (
         <IDKitRequestWidget
           open={open}
           onOpenChange={setOpen}

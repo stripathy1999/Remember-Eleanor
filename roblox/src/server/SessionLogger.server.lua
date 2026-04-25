@@ -13,13 +13,16 @@ if not ClientLog then
 end
 
 local function postLog(payload)
-	pcall(function()
+	local ok, err = pcall(function()
 		HttpService:PostAsync(
 			Config.ENDPOINTS.log_event,
 			HttpService:JSONEncode(payload),
 			Enum.HttpContentType.ApplicationJson
 		)
 	end)
+	if not ok then
+		warn("[SessionLogger] Could not POST log event:", err)
+	end
 end
 
 ClientLog.OnServerEvent:Connect(function(player, eventType, data)

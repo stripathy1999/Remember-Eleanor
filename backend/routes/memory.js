@@ -5,7 +5,8 @@ const cloudinary = require("cloudinary").v2;
 const Memory = require("../models/Memory");
 const {
   SCENE_EXTRACTION_PROMPT,
-  LUA_GENERATION_PROMPT
+  LUA_GENERATION_PROMPT,
+  CLUE_PROMPTS
 } = require("../../ai-prompts/prompts");
 
 const ai = new GoogleGenAI({
@@ -87,7 +88,7 @@ async function extractScene(memory) {
   }
 
   const response = await ai.models.generateContent({
-    model: "gemma-4-27b-it",
+    model: "gemma-4-31b-it",
     contents: [{ role: "user", parts: userParts }]
   });
 
@@ -100,7 +101,7 @@ async function generateLua(sceneJson) {
     JSON.stringify(sceneJson)
   );
   const response = await ai.models.generateContent({
-    model: "gemma-4-27b-it",
+    model: "gemma-4-31b-it",
     contents: prompt,
     config: { temperature: 0.4, maxOutputTokens: 2000 }
   });
@@ -178,6 +179,63 @@ async function executeInRoblox(luaCode) {
 
   return { ok: false, error: "timeout after 30s" };
 }
+
+// Roblox calls this when the player advances to the next clue.
+// Member B can replace the body with Gemini-generated clue text per memory.
+router.post("/clue", async (req, res) => {
+  const { memoryId, clueId } = req.body || {};
+  const fallback = {
+    1: "Someone in this school always knew where every book was. Find them.",
+    2: "Look for the place where every name was once written by hand.",
+    3: "Find the cabinet that remembers every win — gold, dust, and pride."
+  };
+
+  try {
+    const memory = memoryId ? await Memory.findById(memoryId) : null;
+    const generated = memory?.sceneJson?.clues?.[String(clueId)];
+    return res.json({
+      ok: true,
+      clueId,
+      clueText: generated || fallback[clueId] || "Follow the next memory anchor."
+    });
+  } catch (err) {
+    return res.json({
+      ok: true,
+      clueId,
+      clueText: fallback[clueId] || "Follow the next memory anchor."
+    });
+  }
+});
+
+router.post("/clue", async (req, res) => {
+  const { memoryId, clueId } = req.body;
+  const memory = memoryId ? await Memory.findById(memoryId).catch(() => null) : null;
+  const scene = memory?.sceneJson || {};
+  const clueKey = clueId === 3 ? "clue3" : "clue2";
+  const promptFn = CLUE_PROMPTS?.[clueKey];
+
+  const fallbacks = {
+    clue2: "Something in the next room keeps tugging at you, like a song you almost remember.",
+    clue3: "Down the hall, where laughter used to spill out, someone has been waiting a long time."
+  };
+
+  if (!promptFn) {
+    return res.json({ ok: true, clueId, clueText: fallbacks[clueKey] });
+  }
+
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemma-4-26b-a4b-it",
+      contents: promptFn(scene),
+      config: { temperature: 0.85, maxOutputTokens: 80 }
+    });
+    const clueText = (getText(response) || fallbacks[clueKey]).trim();
+    return res.json({ ok: true, clueId, clueText });
+  } catch (err) {
+    console.error("clue generation error:", err.message);
+    return res.json({ ok: true, clueId, clueText: fallbacks[clueKey] });
+  }
+});
 
 router.get("/similar/:memoryId", async (req, res) => {
   const memory = await Memory.findById(req.params.memoryId);

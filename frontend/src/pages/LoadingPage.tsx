@@ -27,6 +27,7 @@ export default function LoadingPage() {
       return;
     }
 
+    let cancelled = false;
     const interval = setInterval(() => {
       setIndex((previous) => (previous + 1) % MESSAGES.length);
     }, 2400);
@@ -34,10 +35,16 @@ export default function LoadingPage() {
     axios
       .post(`${BACKEND_URL}/memory/generate-world`, { memoryId })
       .then(({ data }) => {
-        const joinUrl = encodeURIComponent(data?.joinUrl ?? '');
-        navigate(`/join/${memoryId}?url=${joinUrl}`);
+        if (cancelled) return;
+        const joinUrl = data?.joinUrl as string | undefined;
+        if (!joinUrl) {
+          setError('Backend did not return a join URL. Check world generation pipeline.');
+          return;
+        }
+        navigate(`/join/${memoryId}?url=${encodeURIComponent(joinUrl)}`);
       })
       .catch((requestError) => {
+        if (cancelled) return;
         console.error(requestError);
         setError('World generation failed. Please try your memory submission again.');
       })
@@ -45,14 +52,17 @@ export default function LoadingPage() {
         clearInterval(interval);
       });
 
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [memoryId, navigate]);
 
   return (
     <div style={{ textAlign: 'center', marginTop: '30vh', padding: '0 24px' }}>
       <div style={{ fontSize: 48 }}>⌛</div>
       <h2 style={{ marginTop: 20 }}>{MESSAGES[index]}</h2>
-      {error && <p style={{ color: '#f87171' }}>{error}</p>}
+      {error && <p style={{ color: '#f87171', marginTop: 16 }}>{error}</p>}
     </div>
   );
 }
