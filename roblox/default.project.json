@@ -1,0 +1,36 @@
+{
+  "name": "MemoryQuest",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "GameManager": {
+        "$path": "src/server/GameManager.server.lua"
+      },
+      "NPCController": {
+        "$path": "src/server/NPCController.server.lua"
+      },
+      "SessionLogger": {
+        "$path": "src/server/SessionLogger.server.lua"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "ClientController": {
+          "$path": "src/client/ClientController.client.lua"
+        }
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "GameConfig": {
+        "$path": "src/shared/GameConfig.lua"
+      },
+      "RemoteEvents": {
+        "$className": "Folder"
+      }
+    }
+  }
+}

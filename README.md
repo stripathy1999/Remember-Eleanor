@@ -159,6 +159,28 @@ This repo hosts project documentation and will grow with implementation. Concept
 
 **Integrations:** ElevenLabs · Google Cloud (Gemini, Speech-to-Text, Cloud Run) · Roblox · Cloudinary · MongoDB · Vultr
 
+## Frontend Deliverables (Member D)
+
+The frontend app now lives in `frontend` and is scaffolded with Cloudinary's required starter kit (`create-cloudinary-react`).
+
+- Run locally:
+  - `cd frontend`
+  - `npm install`
+  - `npm run dev`
+- Required env values are listed in `frontend/.env.example`.
+- Core pages implemented:
+  - Memory input and keyboard mode: `frontend/src/pages/RecordPage.tsx`
+  - Generation loading: `frontend/src/pages/LoadingPage.tsx`
+  - Join handoff: `frontend/src/pages/JoinPage.tsx`
+  - Journal page with Cloudinary `AdvancedImage`: `frontend/src/pages/JournalPage.tsx`
+  - Caregiver World ID verification flow: `frontend/src/pages/CaregiverVerifyPage.tsx`
+  - Arista-aligned CareNetwork dashboard: `frontend/src/pages/CareNetworkPage.tsx`
+
+### Deployment placeholders
+
+- Vercel URL: `TBD`
+- GoDaddy domain: `memoryquest.app` (or fallback)
+
 ---
 
 ## License

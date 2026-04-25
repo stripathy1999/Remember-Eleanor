@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "roblox-context": {
+      "command": "node",
+      "args": ["mcp-roblox-context/server.js"]
+    }
+  }
+}

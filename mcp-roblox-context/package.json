@@ -1,0 +1,15 @@
+{
+  "name": "memoryquest-roblox-context",
+  "version": "1.0.0",
+  "description": "MCP server exposing Roblox validation tools",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "axios": "^1.8.4",
+    "dotenv": "^16.4.7"
+  }
+}
