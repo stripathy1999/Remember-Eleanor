@@ -3,9 +3,9 @@ const axios = require("axios");
 const { GoogleGenAI } = require("@google/genai");
 const cloudinary = require("cloudinary").v2;
 const Memory = require("../models/Memory");
+const { buildLuaFromScene } = require("../utils/luaBuilder");
 const {
   SCENE_EXTRACTION_PROMPT,
-  LUA_GENERATION_PROMPT,
   CLUE_PROMPTS
 } = require("../../ai-prompts/prompts");
 
@@ -13,8 +13,8 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_AI_KEY || process.env.GEMINI_API_KEY || ""
 });
 
-const SCENE_PROMPT = SCENE_EXTRACTION_PROMPT;
-const LUA_PROMPT = LUA_GENERATION_PROMPT;
+// MoE model — only 4B active params, much faster than dense 31B
+const FAST_MODEL = "gemma-4-26b-a4b-it";
 
 router.post("/transcribe", async (req, res) => {
   try {
@@ -35,6 +35,7 @@ router.post("/transcribe", async (req, res) => {
 });
 
 router.post("/generate-world", async (req, res) => {
+  const t0 = Date.now();
   try {
     const { memoryId } = req.body;
     const memory = memoryId ? await Memory.findById(memoryId).catch(() => null) : null;
@@ -42,24 +43,33 @@ router.post("/generate-world", async (req, res) => {
       return res.status(404).json({ error: "Memory not found" });
     }
 
+    console.log("[generate-world] Starting scene extraction...");
     const sceneJson = await extractScene(memory);
-    const luaCode = await generateLua(sceneJson);
+    console.log("[generate-world] Scene extracted in", Date.now() - t0, "ms");
+
+    // Template-based Lua — instant, no AI call needed
+    const luaCode = buildLuaFromScene(sceneJson);
+    console.log("[generate-world] Lua built (template) — %d chars", luaCode.length);
+
+    // Run embedding + queue + DB update in parallel
+    const placeId = "default";
+    const queueUrl = `http://localhost:${process.env.PORT || 3000}/roblox/queue-lua`;
+
+    const [embedding, queueResult] = await Promise.all([
+      getEmbedding(JSON.stringify(sceneJson)),
+      axios
+        .post(queueUrl, { placeId, luaCode, memoryId })
+        .then(() => ({ ok: true, method: "poll-queue" }))
+        .catch((err) => {
+          console.error("queue-lua failed:", err?.message);
+          return { ok: false, error: "queue failed" };
+        })
+    ]);
+
     const textureUrls = generateTextureUrls(sceneJson);
 
-    const placeId = "default";
-    const embedding = await getEmbedding(JSON.stringify(sceneJson));
-
-    const axios = require("axios");
-    const queueUrl = `http://localhost:${process.env.PORT || 3000}/roblox/queue-lua`;
-    let rResult = { ok: false, error: "queue failed" };
-    try {
-      await axios.post(queueUrl, { placeId, luaCode, memoryId });
-      rResult = { ok: true, method: "poll-queue" };
-    } catch (err) {
-      console.error("queue-lua failed:", err?.message);
-    }
-
-    await Memory.findByIdAndUpdate(memoryId, {
+    // Fire-and-forget DB update — don't block the response
+    Memory.findByIdAndUpdate(memoryId, {
       sceneJson,
       luaCode,
       cloudinaryAssets: textureUrls,
@@ -68,13 +78,15 @@ router.post("/generate-world", async (req, res) => {
       console.error("generate-world: Memory.update failed:", err?.message || err);
     });
 
+    console.log("[generate-world] Done in", Date.now() - t0, "ms");
+
     return res.json({
       ok: true,
       joinUrl: `https://www.roblox.com/games/${process.env.ROBLOX_PLACE_ID || ""}`,
       memoryId,
       luaCode,
       sceneJson,
-      robloxResult: rResult
+      robloxResult: queueResult
     });
   } catch (err) {
     console.error("generate-world error:", err?.message || err);
@@ -85,54 +97,68 @@ router.post("/generate-world", async (req, res) => {
 async function extractScene(memory) {
   let userParts = [
     {
-      text: `${SCENE_PROMPT}\n\nTranscript: "${memory.rawTranscript || ""}"`
+      text: `${SCENE_EXTRACTION_PROMPT}\n\nTranscript: "${memory.rawTranscript || ""}"`
     }
   ];
 
   if (memory.photoPublicId) {
-    const url = cloudinary.url(memory.photoPublicId, { secure: true });
-    const imgBuf = await axios.get(url, { responseType: "arraybuffer" });
-    userParts = [
-      {
-        inlineData: {
-          mimeType: "image/jpeg",
-          data: Buffer.from(imgBuf.data).toString("base64")
+    try {
+      const url = cloudinary.url(memory.photoPublicId, { secure: true });
+      const imgBuf = await axios.get(url, { responseType: "arraybuffer", timeout: 8000 });
+      userParts = [
+        {
+          inlineData: {
+            mimeType: "image/jpeg",
+            data: Buffer.from(imgBuf.data).toString("base64")
+          }
+        },
+        {
+          text:
+            `${SCENE_EXTRACTION_PROMPT}\n\nTranscript: "${memory.rawTranscript || ""}"` +
+            "\n\nAlso extract visual details from the uploaded photo and merge them into the JSON."
         }
-      },
-      {
-        text:
-          `${SCENE_PROMPT}\n\nTranscript: "${memory.rawTranscript || ""}"` +
-          "\n\nAlso extract visual details from the uploaded photo and merge them into the JSON."
-      }
-    ];
+      ];
+    } catch (imgErr) {
+      console.warn("Photo fetch failed, proceeding text-only:", imgErr?.message);
+    }
   }
 
   const response = await ai.models.generateContent({
-    model: "gemma-4-31b-it",
+    model: FAST_MODEL,
     contents: [{ role: "user", parts: userParts }],
     config: {
-      temperature: 0.4,
-      maxOutputTokens: 2000
+      temperature: 0.3,
+      maxOutputTokens: 1200
     }
   });
 
-  return JSON.parse(getText(response).replace(/```json|```/g, "").trim());
-}
-
-async function generateLua(sceneJson) {
-  const prompt = LUA_PROMPT.replace(
-    "{SCENE_JSON_PLACEHOLDER}",
-    JSON.stringify(sceneJson)
-  );
-  const response = await ai.models.generateContent({
-    model: "gemma-4-31b-it",
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-    config: {
-      temperature: 0.4,
-      maxOutputTokens: 2000
-    }
-  });
-  return getText(response).replace(/```lua|```/g, "").trim();
+  try {
+    return JSON.parse(getText(response).replace(/```json|```/g, "").trim());
+  } catch (parseErr) {
+    console.warn("Scene JSON parse failed, using fallback:", parseErr?.message);
+    return {
+      locationType: "home",
+      locationName: "A familiar place",
+      decade: "unknown",
+      country: "unknown",
+      rooms: [
+        { name: "Living Room", description: "A warm, familiar room" },
+        { name: "Kitchen", description: "Where meals were shared" },
+        { name: "Garden", description: "A peaceful outdoor space" }
+      ],
+      people: [
+        { role: "friend", personality: "warm and caring", npcAnchorName: "FriendSpot" }
+      ],
+      objects: ["old chair", "photo frame", "bookshelf", "radio"],
+      lighting: "warm incandescent",
+      floorMaterial: "wood planks",
+      wallColor: "cream",
+      ceilingHeight: "medium",
+      emotionalTone: "nostalgic",
+      era_details: [],
+      clueLocations: []
+    };
+  }
 }
 
 function generateTextureUrls(_sceneJson) {
@@ -153,8 +179,6 @@ function generateTextureUrls(_sceneJson) {
 }
 
 async function getEmbedding(text) {
-  // Pinned to 768 dimensions to match the Atlas vector index that was created
-  // for text-embedding-004. gemini-embedding-2-preview defaults to 3072 dims.
   try {
     const response = await ai.models.embedContent({
       model: "gemini-embedding-2-preview",
@@ -177,71 +201,6 @@ function getText(response) {
   return "";
 }
 
-async function executeInRoblox(luaCode) {
-  const universeId = process.env.ROBLOX_UNIVERSE_ID;
-  const placeId = process.env.ROBLOX_PLACE_ID;
-
-  if (!universeId || !placeId || !process.env.ROBLOX_API_KEY) {
-    return { ok: false, error: "Missing Roblox Open Cloud env vars" };
-  }
-
-  const headers = {
-    "x-api-key": process.env.ROBLOX_API_KEY,
-    "Content-Type": "application/json"
-  };
-
-  // Open Cloud renamed the resource: it is now `luau-execution-session-tasks`,
-  // not `luau-execution-sessions`. Scope required: universe.place.luau-execution-session:write
-  const createUrl = `https://apis.roblox.com/cloud/v2/universes/${universeId}/places/${placeId}/luau-execution-session-tasks`;
-
-  let create;
-  try {
-    create = await axios.post(
-      createUrl,
-      { script: luaCode, timeout: "30s" },
-      { headers, timeout: 15000 }
-    );
-  } catch (err) {
-    const status = err?.response?.status;
-    const detail =
-      err?.response?.data?.message ||
-      err?.response?.data?.errors?.[0]?.message ||
-      err?.message ||
-      "unknown roblox error";
-    return { ok: false, error: `roblox create ${status || ""}: ${detail}` };
-  }
-
-  const path = create.data?.path;
-  if (!path) return { ok: false, error: "roblox: no task path returned" };
-
-  for (let i = 0; i < 5; i += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    let status;
-    try {
-      status = await axios.get(`https://apis.roblox.com/cloud/v2/${path}`, {
-        headers,
-        timeout: 10000
-      });
-    } catch (err) {
-      const code = err?.response?.status;
-      const detail = err?.response?.data?.message || err?.message;
-      return { ok: false, error: `roblox poll ${code || ""}: ${detail}` };
-    }
-    const state = status.data?.state;
-    if (state === "COMPLETE") return { ok: true, taskPath: path };
-    if (state === "FAILED" || state === "CANCELLED") {
-      return {
-        ok: false,
-        error: status.data?.error?.message || `execution ${state.toLowerCase()}`
-      };
-    }
-  }
-
-  return { ok: false, error: "timeout after 10s" };
-}
-
-// Roblox calls this when the player advances to the next clue.
-// Uses Member B's CLUE_PROMPTS via Gemma 4 small variant for fast, cheap clue text.
 router.post("/clue", async (req, res) => {
   const { memoryId, clueId } = req.body;
   const memory = memoryId ? await Memory.findById(memoryId).catch(() => null) : null;
@@ -260,7 +219,7 @@ router.post("/clue", async (req, res) => {
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemma-4-26b-a4b-it",
+      model: FAST_MODEL,
       contents: promptFn(scene),
       config: { temperature: 0.85, maxOutputTokens: 80 }
     });

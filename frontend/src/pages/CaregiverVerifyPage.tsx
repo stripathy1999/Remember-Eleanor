@@ -20,13 +20,17 @@ class WidgetErrorBoundary extends Component<
 
 function WorldIdWidget({ onVerified }: { onVerified: () => void }) {
   const [Widget, setWidget] = useState<any>(null);
+  const [orbPreset, setOrbPreset] = useState<any>(null);
   const [rpContext, setRpContext] = useState<any>(null);
   const [open, setOpen] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     import('@worldcoin/idkit')
-      .then((mod) => setWidget(() => mod.IDKitRequestWidget))
+      .then((mod) => {
+        setWidget(() => mod.IDKitRequestWidget);
+        if (mod.orbLegacy) setOrbPreset(() => mod.orbLegacy);
+      })
       .catch((err) => {
         console.error('Failed to load World ID widget:', err);
         setLoadError('World ID widget failed to load (WASM not supported in dev). Use the simulator link below.');
@@ -58,8 +62,6 @@ function WorldIdWidget({ onVerified }: { onVerified: () => void }) {
     return <p style={{ color: '#a8b0cb', marginTop: 16 }}>Loading World ID...</p>;
   }
 
-  const { orbLegacy } = require('@worldcoin/idkit');
-
   return (
     <Widget
       open={open}
@@ -69,7 +71,7 @@ function WorldIdWidget({ onVerified }: { onVerified: () => void }) {
       rp_context={rpContext}
       allow_legacy_proofs
       environment="staging"
-      preset={orbLegacy({ signal: 'caregiver-signup' })}
+      {...(orbPreset ? { preset: orbPreset({ signal: 'caregiver-signup' }) } : {})}
       onSuccess={onVerified}
       handleVerify={async (result: any) => {
         const response = await fetch(`${BACKEND_URL}/verify/caregiver`, {
