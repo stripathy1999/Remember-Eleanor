@@ -240,6 +240,39 @@ if GameState then
 	end)
 end
 
+-- Cube 3D mesh loading (replaces placeholder Parts with AI-generated meshes)
+local LoadMeshEvent = RemoteEvents:FindFirstChild("LoadMesh") or RemoteEvents:WaitForChild("LoadMesh", 15)
+if LoadMeshEvent then
+	local GenerationService = game:GetService("GenerationService")
+
+	LoadMeshEvent.OnClientEvent:Connect(function(data)
+		if not data or not data.generationId then return end
+
+		local ok, meshPart = pcall(function()
+			return GenerationService:LoadGeneratedMeshAsync(data.generationId)
+		end)
+
+		if ok and meshPart then
+			meshPart.Position = Vector3.new(data.position[1], data.position[2], data.position[3])
+			meshPart.Anchored = true
+			meshPart.Parent = workspace:FindFirstChild("MemoryQuest_Scene") or workspace
+
+			-- Remove the placeholder Part
+			local scene = workspace:FindFirstChild("MemoryQuest_Scene")
+			if scene then
+				local placeholder = scene:FindFirstChild(data.partName)
+				if placeholder and placeholder:IsA("BasePart") then
+					placeholder:Destroy()
+				end
+			end
+
+			print("[ClientController] Loaded Cube 3D mesh for:", data.partName)
+		else
+			warn("[ClientController] Failed to load mesh for:", data.partName, meshPart)
+		end
+	end)
+end
+
 -- Clue touch detection
 local lastTouchAt = {}
 local function setupClueTouch(object, objectName, clueId)

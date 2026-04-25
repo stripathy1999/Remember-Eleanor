@@ -15,6 +15,9 @@
       },
       "LuaPoller": {
         "$path": "src/server/LuaPoller.server.lua"
+      },
+      "MeshGenerator": {
+        "$path": "src/server/MeshGenerator.server.lua"
       }
     },
     "StarterPlayer": {
