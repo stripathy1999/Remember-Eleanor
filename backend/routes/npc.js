@@ -14,7 +14,8 @@ const ai = new GoogleGenAI({
 
 router.post("/chat", async (req, res) => {
   try {
-    const { npcName, npcPersonality, playerMessage, memoryId, userId } = req.body;
+    const { npcName, npcPersonality, playerMessage, message, memoryId, userId } = req.body;
+    const userMsg = playerMessage || message || "";
 
     await Session.findOneAndUpdate(
       { userId },
@@ -22,7 +23,7 @@ router.post("/chat", async (req, res) => {
         $push: {
           events: {
             eventType: "npc_talked",
-            data: { npc: npcName, message: playerMessage },
+            data: { npc: npcName, message: userMsg },
             timestamp: Date.now()
           }
         }
@@ -48,7 +49,7 @@ router.post("/chat", async (req, res) => {
     try {
       const response = await ai.models.generateContent({
         model: "gemma-4-26b-a4b-it",
-        contents: [{ role: "user", parts: [{ text: playerMessage }] }],
+        contents: [{ role: "user", parts: [{ text: userMsg }] }],
         config: {
           systemInstruction: sysPrompt,
           maxOutputTokens: 120,
