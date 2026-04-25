@@ -1,4 +1,4 @@
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, useState, useCallback, type ReactNode } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
@@ -33,7 +33,9 @@ function WorldIdWidget({ onVerified }: { onVerified: () => void }) {
       })
       .catch((err) => {
         console.error('Failed to load World ID widget:', err);
-        setLoadError('World ID widget failed to load (WASM not supported in dev). Use the simulator link below.');
+        setLoadError(
+          'World ID widget could not load. Use "Demo: Skip Verification" below, or try in a Chromium browser.'
+        );
       });
   }, []);
 
@@ -42,17 +44,35 @@ function WorldIdWidget({ onVerified }: { onVerified: () => void }) {
     axios
       .get(`${BACKEND_URL}/verify/caregiver/init`)
       .then(({ data }) => setRpContext(data?.rp_context))
-      .catch(() => {
-        const now = Math.floor(Date.now() / 1000);
-        setRpContext({
-          rp_id: 'rp_memoryquest_demo',
-          nonce: `n_${now}`,
-          created_at: now,
-          expires_at: now + 600,
-          signature: 'demo-unsigned',
-        });
+      .catch((err) => {
+        console.error('Failed to fetch RP context:', err);
+        setLoadError('Could not reach backend for verification. Use Demo skip below.');
       });
   }, []);
+
+  const handleVerify = useCallback(
+    async (result: any) => {
+      if (!BACKEND_URL || !rpContext) return;
+      const response = await fetch(`${BACKEND_URL}/verify/caregiver`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rp_id: rpContext.rp_id,
+          idkitResponse: result,
+          userId: `caregiver_${Date.now()}`,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data?.error || 'Backend verification failed');
+      }
+
+      const data = await response.json();
+      if (!data?.verified) throw new Error('Proof rejected');
+    },
+    [rpContext]
+  );
 
   if (loadError) {
     return <p style={{ color: '#fbbf24', marginTop: 16 }}>{loadError}</p>;
@@ -72,21 +92,8 @@ function WorldIdWidget({ onVerified }: { onVerified: () => void }) {
       allow_legacy_proofs
       environment="staging"
       {...(orbPreset ? { preset: orbPreset({ signal: 'caregiver-signup' }) } : {})}
+      handleVerify={handleVerify}
       onSuccess={onVerified}
-      handleVerify={async (result: any) => {
-        const response = await fetch(`${BACKEND_URL}/verify/caregiver`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            rp_id: rpContext.rp_id,
-            idkitResponse: result,
-            userId: `caregiver_${Date.now()}`,
-          }),
-        });
-        if (!response.ok) throw new Error('Verification failed');
-        const data = await response.json();
-        if (!data?.verified) throw new Error('Proof rejected');
-      }}
       onError={(e: any) => console.error('World ID error:', e)}
     />
   );
@@ -113,8 +120,11 @@ export default function CaregiverVerifyPage() {
 
   return (
     <div style={{ maxWidth: 500, margin: '80px auto', textAlign: 'center', padding: '0 24px' }}>
-      <h1>Caregiver Access</h1>
-      <p>Patient memory data is sensitive. Verify caregiver identity with World ID.</p>
+      <h1 style={{ fontSize: 28, marginBottom: 8 }}>Caregiver Access</h1>
+      <p style={{ color: '#94a3b8', lineHeight: 1.6 }}>
+        Patient memory data is sensitive. Verify caregiver identity with World ID — an anonymous
+        proof-of-human credential that protects privacy.
+      </p>
 
       {!demoVerified ? (
         <>
@@ -137,9 +147,15 @@ export default function CaregiverVerifyPage() {
 
           <p style={{ marginTop: 20, color: '#64748b', fontSize: 13 }}>
             For testing, use the{' '}
-            <a href="https://simulator.worldcoin.org/" target="_blank" rel="noreferrer" style={{ color: '#60a5fa' }}>
+            <a
+              href="https://simulator.worldcoin.org/"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: '#60a5fa' }}
+            >
               World ID Simulator
-            </a>
+            </a>{' '}
+            (set environment to staging)
           </p>
 
           <button
@@ -163,8 +179,7 @@ export default function CaregiverVerifyPage() {
             <WidgetErrorBoundary
               fallback={
                 <p style={{ color: '#fbbf24', marginTop: 16 }}>
-                  World ID widget requires WASM support. Use "Demo: Skip Verification" for testing,
-                  or open this page in the World App.
+                  World ID widget requires WASM support. Use "Demo: Skip Verification" for testing.
                 </p>
               }
             >
