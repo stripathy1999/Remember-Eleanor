@@ -128,6 +128,7 @@ TalkToNPC.OnServerEvent:Connect(function(player, npcAnchorName, playerMessage)
 		playerMessage = playerMessage,
 		memoryId = state.memoryId,
 		userId = tostring(player.UserId),
+		skip_tts = true,
 	})
 
 	if not ok then

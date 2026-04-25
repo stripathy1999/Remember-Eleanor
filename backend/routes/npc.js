@@ -70,7 +70,9 @@ router.post("/chat", async (req, res) => {
     const voiceRole = ANCHOR_TO_ROLE[npcName] || npcName;
     const voiceId = NPC_VOICE_IDS[voiceRole] || NPC_VOICE_IDS[npcName] || NPC_VOICE_IDS.Librarian;
 
+    const skipTts = req.body.skip_tts === true;
     if (
+      skipTts ||
       !process.env.ELEVENLABS_API_KEY ||
       !voiceId ||
       voiceId === "TBD" ||
