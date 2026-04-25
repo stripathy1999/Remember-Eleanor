@@ -98,7 +98,8 @@ async function extractScene(memory) {
     model: "gemma-4-31b-it",
     contents: [{ role: "user", parts: userParts }],
     config: {
-      thinkingConfig: { thinkingLevel: "high" }
+      temperature: 0.4,
+      maxOutputTokens: 2000
     }
   });
 
@@ -112,11 +113,10 @@ async function generateLua(sceneJson) {
   );
   const response = await ai.models.generateContent({
     model: "gemma-4-31b-it",
-    contents: prompt,
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
     config: {
       temperature: 0.4,
-      maxOutputTokens: 2000,
-      thinkingConfig: { thinkingLevel: "high" }
+      maxOutputTokens: 2000
     }
   });
   return getText(response).replace(/```lua|```/g, "").trim();

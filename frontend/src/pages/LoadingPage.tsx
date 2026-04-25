@@ -33,7 +33,7 @@ export default function LoadingPage() {
     }, 2400);
 
     axios
-      .post(`${BACKEND_URL}/memory/generate-world`, { memoryId })
+      .post(`${BACKEND_URL}/memory/generate-world`, { memoryId }, { timeout: 120000 })
       .then(({ data }) => {
         if (cancelled) return;
         const joinUrl = data?.joinUrl as string | undefined;
