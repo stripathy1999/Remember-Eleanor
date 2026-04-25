@@ -3,7 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("GameConfig"))
 
-local POLL_URL = Config.BACKEND_URL .. "/roblox/poll-lua/" .. (game.PlaceId ~= 0 and tostring(game.PlaceId) or "default")
+local POLL_URL = Config.BACKEND_URL .. "/roblox/poll-lua/default"
 local POLL_INTERVAL = 5
 
 while true do

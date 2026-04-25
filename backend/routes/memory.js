@@ -46,7 +46,7 @@ router.post("/generate-world", async (req, res) => {
     const luaCode = await generateLua(sceneJson);
     const textureUrls = generateTextureUrls(sceneJson);
 
-    const placeId = process.env.ROBLOX_PLACE_ID || "default";
+    const placeId = "default";
     const embedding = await getEmbedding(JSON.stringify(sceneJson));
 
     const axios = require("axios");
