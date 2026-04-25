@@ -41,7 +41,10 @@ export default function JournalPage() {
   }, [memoryId]);
 
   const coverImage = useMemo(
-    () => cld.image('memoryquest/covers/default').effect(sepia().level(50)).effect(vignette()),
+    () =>
+      cld
+        ? cld.image('memoryquest/covers/default').effect(sepia().level(50)).effect(vignette())
+        : null,
     []
   );
 
@@ -56,10 +59,16 @@ export default function JournalPage() {
   return (
     <div style={{ maxWidth: 700, margin: '60px auto', padding: '0 24px' }}>
       <h1>Your Memory Journal</h1>
-      <AdvancedImage
-        cldImg={coverImage}
-        style={{ width: '100%', borderRadius: 12, margin: '20px 0 24px' }}
-      />
+      {coverImage ? (
+        <AdvancedImage
+          cldImg={coverImage}
+          style={{ width: '100%', borderRadius: 12, margin: '20px 0 24px' }}
+        />
+      ) : (
+        <p style={{ color: '#7f89aa', margin: '20px 0 24px' }}>
+          Set VITE_CLOUDINARY_CLOUD_NAME to show the journal cover image.
+        </p>
+      )}
 
       <p style={{ fontSize: 17, lineHeight: 1.85, color: '#d4dbf3', fontStyle: 'italic' }}>
         {journal.narrative ?? 'No narrative returned from backend yet.'}
