@@ -36,12 +36,9 @@ export default function LoadingPage() {
       .post(`${BACKEND_URL}/memory/generate-world`, { memoryId }, { timeout: 120000 })
       .then(({ data }) => {
         if (cancelled) return;
-        const joinUrl = data?.joinUrl as string | undefined;
-        if (!joinUrl) {
-          setError('Backend did not return a join URL. Check world generation pipeline.');
-          return;
-        }
-        navigate(`/join/${memoryId}?url=${encodeURIComponent(joinUrl)}`);
+        const joinUrl = (data?.joinUrl as string) || '';
+        const robloxOk = data?.robloxResult?.ok === true;
+        navigate(`/join/${memoryId}?url=${encodeURIComponent(joinUrl)}&robloxOk=${robloxOk}`);
       })
       .catch((requestError) => {
         if (cancelled) return;

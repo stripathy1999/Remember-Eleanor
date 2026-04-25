@@ -1,27 +1,18 @@
 import { useEffect, useState } from 'react';
-import { IDKitRequestWidget, orbLegacy, type IDKitResult } from '@worldcoin/idkit';
-import type { ComponentProps } from 'react';
+import { IDKitRequestWidget, orbLegacy, type IDKitResult, type RpContext } from '@worldcoin/idkit';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string | undefined;
 const WORLD_ID_APP_ID = import.meta.env.VITE_WORLD_ID_APP_ID as `app_${string}` | undefined;
 
-type RpContext = ComponentProps<typeof IDKitRequestWidget>['rp_context'];
-
-/**
- * The relying-party context object must be signed by the backend (Member A).
- * In production this comes from `GET /verify/caregiver/init`. For local demo
- * we generate a placeholder per click — World ID will reject it, which is
- * expected until the backend route is live.
- */
 async function fetchRpContext(): Promise<RpContext> {
   if (BACKEND_URL) {
     try {
       const { data } = await axios.get(`${BACKEND_URL}/verify/caregiver/init`);
       if (data?.rp_context) return data.rp_context as RpContext;
     } catch (error) {
-      console.warn('Backend rp_context endpoint not available, using local placeholder.', error);
+      console.warn('Backend rp_context unavailable, using local placeholder.', error);
     }
   }
 
@@ -40,6 +31,7 @@ export default function CaregiverVerifyPage() {
   const [open, setOpen] = useState(false);
   const [rpContext, setRpContext] = useState<RpContext | null>(null);
   const [loadingContext, setLoadingContext] = useState(false);
+  const [verifyError, setVerifyError] = useState('');
 
   useEffect(() => {
     if (!open || rpContext) return;
@@ -51,13 +43,14 @@ export default function CaregiverVerifyPage() {
 
   const verify = () => {
     if (!WORLD_ID_APP_ID) {
-      alert('Missing VITE_WORLD_ID_APP_ID configuration.');
+      setVerifyError('Missing VITE_WORLD_ID_APP_ID in frontend .env');
       return;
     }
     if (!BACKEND_URL) {
-      alert('Missing VITE_BACKEND_URL configuration.');
+      setVerifyError('Missing VITE_BACKEND_URL in frontend .env');
       return;
     }
+    setVerifyError('');
     setRpContext(null);
     setOpen(true);
   };
@@ -67,7 +60,18 @@ export default function CaregiverVerifyPage() {
       <h1>Caregiver Access</h1>
       <p>Patient memory data is sensitive. Verify caregiver identity with World ID.</p>
       <p style={{ marginTop: 12, color: '#95a1c7', fontSize: 13 }}>
-        Open this page in the World App on your phone to complete Orb-level verification.
+        Scan the QR code with the World App on your phone to complete verification.
+        <br />
+        For testing, use the{' '}
+        <a
+          href="https://simulator.worldcoin.org/"
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: '#60a5fa' }}
+        >
+          World ID Simulator
+        </a>
+        .
       </p>
       <button
         type="button"
@@ -88,6 +92,8 @@ export default function CaregiverVerifyPage() {
         {loadingContext ? 'Preparing verification...' : 'Verify with World ID'}
       </button>
 
+      {verifyError && <p style={{ color: '#f87171', marginTop: 14 }}>{verifyError}</p>}
+
       {WORLD_ID_APP_ID && BACKEND_URL && rpContext && (
         <IDKitRequestWidget
           open={open}
@@ -96,6 +102,7 @@ export default function CaregiverVerifyPage() {
           action="memoryquest-caregiver-access"
           rp_context={rpContext}
           allow_legacy_proofs
+          environment="staging"
           preset={orbLegacy({ signal: 'caregiver-signup' })}
           onSuccess={() => {
             navigate('/caregiver-dashboard');
@@ -105,7 +112,8 @@ export default function CaregiverVerifyPage() {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                proof: result,
+                rp_id: rpContext.rp_id,
+                idkitResponse: result,
                 userId: `caregiver_${Date.now()}`,
               }),
             });
@@ -121,6 +129,7 @@ export default function CaregiverVerifyPage() {
           }}
           onError={(errorCode) => {
             console.error('World ID flow failed', errorCode);
+            setVerifyError(`World ID error: ${String(errorCode)}`);
           }}
         />
       )}

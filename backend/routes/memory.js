@@ -45,8 +45,11 @@ router.post("/generate-world", async (req, res) => {
     const sceneJson = await extractScene(memory);
     const luaCode = await generateLua(sceneJson);
     const textureUrls = generateTextureUrls(sceneJson);
-    const embedding = await getEmbedding(JSON.stringify(sceneJson));
-    const rResult = await executeInRoblox(luaCode);
+
+    const [embedding, rResult] = await Promise.all([
+      getEmbedding(JSON.stringify(sceneJson)),
+      executeInRoblox(luaCode)
+    ]);
 
     await Memory.findByIdAndUpdate(memoryId, {
       sceneJson,
@@ -58,9 +61,11 @@ router.post("/generate-world", async (req, res) => {
     });
 
     return res.json({
-      ok: rResult.ok,
+      ok: true,
       joinUrl: `https://www.roblox.com/games/${process.env.ROBLOX_PLACE_ID || ""}`,
       memoryId,
+      luaCode,
+      sceneJson,
       robloxResult: rResult
     });
   } catch (err) {
@@ -201,7 +206,7 @@ async function executeInRoblox(luaCode) {
   const path = create.data?.path;
   if (!path) return { ok: false, error: "roblox: no task path returned" };
 
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     let status;
     try {
@@ -224,7 +229,7 @@ async function executeInRoblox(luaCode) {
     }
   }
 
-  return { ok: false, error: "timeout after 40s" };
+  return { ok: false, error: "timeout after 10s" };
 }
 
 // Roblox calls this when the player advances to the next clue.
