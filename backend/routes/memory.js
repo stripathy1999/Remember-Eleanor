@@ -13,8 +13,10 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_AI_KEY || process.env.GEMINI_API_KEY || ""
 });
 
-// MoE model — only 4B active params, much faster than dense 31B
-const FAST_MODEL = "gemma-4-26b-a4b-it";
+// gemini-2.0-flash for speed-critical scene extraction (~3s vs ~60s)
+// Gemma 4 is still used for NPC chat (npc.js) and clue generation below
+const SCENE_MODEL = "gemini-2.0-flash";
+const CLUE_MODEL = "gemma-4-26b-a4b-it";
 
 router.post("/transcribe", async (req, res) => {
   try {
@@ -123,14 +125,29 @@ async function extractScene(memory) {
     }
   }
 
-  const response = await ai.models.generateContent({
-    model: FAST_MODEL,
-    contents: [{ role: "user", parts: userParts }],
-    config: {
-      temperature: 0.3,
-      maxOutputTokens: 1200
+  let response;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      response = await ai.models.generateContent({
+        model: SCENE_MODEL,
+        contents: [{ role: "user", parts: userParts }],
+        config: {
+          temperature: 0.3,
+          maxOutputTokens: 1200
+        }
+      });
+      break;
+    } catch (err) {
+      const is502 = String(err?.message || "").includes("502");
+      const isFetch = String(err?.message || "").includes("fetch failed");
+      if ((is502 || isFetch) && attempt < 2) {
+        console.warn(`[extractScene] Attempt ${attempt + 1} failed (${err?.message}), retrying in ${(attempt + 1) * 2}s...`);
+        await new Promise((r) => setTimeout(r, (attempt + 1) * 2000));
+        continue;
+      }
+      throw err;
     }
-  });
+  }
 
   try {
     return JSON.parse(getText(response).replace(/```json|```/g, "").trim());
@@ -219,7 +236,7 @@ router.post("/clue", async (req, res) => {
 
   try {
     const response = await ai.models.generateContent({
-      model: FAST_MODEL,
+      model: CLUE_MODEL,
       contents: promptFn(scene),
       config: { temperature: 0.85, maxOutputTokens: 80 }
     });
