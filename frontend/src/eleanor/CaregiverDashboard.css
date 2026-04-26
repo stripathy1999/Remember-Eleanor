@@ -1,0 +1,373 @@
+/* Hannah's caregiver dashboard — separate from the Eleanor patient flow.
+   Same warm palette as LibraryScene.css (deep brown, cream, gold, sage),
+   but tightened to a single-column 480px shell so it reads like a phone
+   companion app. */
+
+.hannah-page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px 64px;
+  font-family: "Lato", "Inter", system-ui, sans-serif;
+  color: #2d1b0e;
+}
+
+.hannah-header {
+  background: #2d1b0e;
+  color: #f5f0e8;
+  padding: 20px 24px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.hannah-eyebrow {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #c9a84c;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.hannah-title {
+  font-family: "Playfair Display", "Georgia", serif;
+  font-size: 22px;
+  margin-top: 4px;
+}
+
+.hannah-sub {
+  font-size: 12px;
+  color: #c9a84c;
+  margin-top: 4px;
+  opacity: 0.75;
+}
+
+.hannah-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #c9a84c;
+}
+
+.hannah-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #44dd44;
+  box-shadow: 0 0 0 0 rgba(68, 221, 68, 0.6);
+  transition: background 200ms ease;
+}
+
+.hannah-dot[data-state="ok"] {
+  background: #44dd44;
+  animation: hannah-pulse 1.8s ease-out infinite;
+}
+
+.hannah-dot[data-state="alert"] {
+  background: #ff4444;
+  animation: hannah-pulse-alert 0.9s ease-out infinite;
+}
+
+.hannah-dot[data-state="offline"] {
+  background: #888;
+}
+
+@keyframes hannah-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(68, 221, 68, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(68, 221, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(68, 221, 68, 0);
+  }
+}
+
+@keyframes hannah-pulse-alert {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(255, 68, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 68, 68, 0);
+  }
+}
+
+.hannah-card {
+  background: #f5f0e8;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(201, 168, 76, 0.25);
+}
+
+.hannah-card-warn {
+  background: #fff4d6;
+  border: 1px solid #c9a84c;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #5c3d2e;
+}
+
+.hannah-emo {
+  background: #1a0f08;
+  color: #e8d5a3;
+  text-align: center;
+  border-color: transparent;
+}
+
+.hannah-emo-emoji {
+  font-size: 64px;
+  margin-bottom: 12px;
+  line-height: 1;
+}
+
+.hannah-emo-detail {
+  color: #e8d5a3;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.hannah-emo-time {
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #c9a84c;
+  opacity: 0.7;
+}
+
+.hannah-alert {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: #8b3a2a;
+  color: #ffffff;
+  padding: 14px 18px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.hannah-alert-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.hannah-alert-reason {
+  font-weight: 700;
+}
+
+.hannah-alert-detail {
+  margin-top: 4px;
+  font-size: 13px;
+  opacity: 0.9;
+  font-style: italic;
+}
+
+.hannah-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.hannah-stat {
+  background: #3d6b35;
+  color: #ffffff;
+  padding: 16px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.hannah-stat-num {
+  font-size: 40px;
+  font-family: "Playfair Display", "Georgia", serif;
+  line-height: 1;
+}
+
+.hannah-stat-label {
+  font-size: 12px;
+  opacity: 0.85;
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+
+.hannah-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #5c3d2e;
+  margin-bottom: 12px;
+}
+
+.hannah-section-note {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 8px;
+  color: #8a7050;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.hannah-emoji-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 40px;
+  align-items: center;
+}
+
+.hannah-emoji-chip {
+  font-size: 28px;
+  line-height: 1;
+  cursor: default;
+}
+
+.hannah-muted {
+  color: #999;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.hannah-whisper-row {
+  display: flex;
+  gap: 8px;
+}
+
+.hannah-input {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1px solid #c9a84c;
+  font-size: 14px;
+  background: #faf7f2;
+  font-family: inherit;
+  color: #2d1b0e;
+}
+
+.hannah-input:focus {
+  outline: none;
+  border-color: #8b3a2a;
+  box-shadow: 0 0 0 3px rgba(139, 58, 42, 0.15);
+}
+
+.hannah-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hannah-btn {
+  background: #3d6b35;
+  color: #ffffff;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: background 150ms ease, transform 100ms ease;
+}
+
+.hannah-btn:hover:not(:disabled) {
+  background: #2f5429;
+}
+
+.hannah-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.hannah-btn:disabled {
+  background: #999;
+  cursor: not-allowed;
+}
+
+.hannah-flash {
+  color: #3d6b35;
+  font-size: 13px;
+  margin-top: 10px;
+  font-style: italic;
+}
+
+.hannah-flash-quiet {
+  color: #5c3d2e;
+}
+
+.hannah-capture {
+  width: 100%;
+  background: #1a3a5c;
+  color: #ffffff;
+  border: none;
+  padding: 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  margin-bottom: 12px;
+  transition: background 150ms ease, transform 100ms ease;
+}
+
+.hannah-capture::before {
+  content: "📖  ";
+}
+
+.hannah-capture:hover {
+  background: #15304b;
+}
+
+.hannah-capture:active {
+  transform: translateY(1px);
+}
+
+.hannah-journal {
+  background: #faf7f2;
+  border: 1px solid #c9a84c;
+}
+
+.hannah-entry {
+  border-bottom: 1px solid #e8d5a3;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+.hannah-entry:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.hannah-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+.hannah-entry-title {
+  color: #5c3d2e;
+  font-style: italic;
+}
+
+.hannah-entry-text {
+  font-size: 15px;
+  color: #2d1b0e;
+  line-height: 1.7;
+  font-style: italic;
+  margin: 0;
+}

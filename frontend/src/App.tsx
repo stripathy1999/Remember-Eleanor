@@ -12,6 +12,8 @@ import RecordPage from './pages/RecordPage';
 // Member C — patient-facing Eleanor flow on its own route, lazy-loaded so it
 // only ships its component tree + firebase chunk to visitors who actually use it.
 const EleanorApp = lazy(() => import('./eleanor/EleanorApp'));
+// Member D — Hannah's caregiver companion. Separate chunk; same /eleanor namespace.
+const CaregiverDashboard = lazy(() => import('./eleanor/CaregiverDashboard'));
 
 const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
   color: isActive ? '#fb923c' : '#c8d0eb',
@@ -36,8 +38,11 @@ function App() {
           Remember Eleanor
         </NavLink>
         <nav>
-          <NavLink to="/eleanor" style={navLinkStyle}>
+          <NavLink to="/eleanor" style={navLinkStyle} end>
             Eleanor
+          </NavLink>
+          <NavLink to="/eleanor/caregiver" style={navLinkStyle}>
+            Hannah
           </NavLink>
           <NavLink to="/record" style={navLinkStyle}>
             Record
@@ -63,6 +68,26 @@ function App() {
               <EleanorApp />
             </Suspense>
           }
+        />
+        <Route
+          path="/eleanor/caregiver"
+          element={
+            <Suspense
+              fallback={
+                <div style={{ padding: 80, textAlign: 'center', color: '#5c3d2e' }}>
+                  Bringing up Hannah's dashboard…
+                </div>
+              }
+            >
+              <CaregiverDashboard />
+            </Suspense>
+          }
+        />
+        {/* Legacy /?caregiver=true URL → Hannah dashboard, kept for the
+            spec example so demo links land somewhere sensible. */}
+        <Route
+          path="/caregiver"
+          element={<Navigate to="/eleanor/caregiver" replace />}
         />
         <Route path="/record" element={<RecordPage />} />
         <Route path="/loading/:memoryId" element={<LoadingPage />} />
