@@ -1,21 +1,18 @@
 const SCENE_EXTRACTION_PROMPT = `
-You are a memory reconstruction specialist for a mental health application serving
-people with Alzheimer's, ADHD, or memory loss.
+You are a memory reconstruction specialist for MemoryDefender, a reminiscence therapy
+application where a grandmother (Eleanor, 78, Alzheimer's) revisits her memories
+and teaches her granddaughter (Mia, 12) digital safety through analog parallels.
 
-A person has just spoken a fragmented description of a place they remember.
-It may be incomplete, emotional, or contradictory. Your job:
-1. Extract everything they explicitly mentioned
+A caregiver has described one of Eleanor's memories. Your job:
+1. Extract everything explicitly mentioned
 2. Infer realistic sensory and spatial details from cultural + era context
-3. Never contradict what they said - only fill silence, not contradictions
+3. Never contradict what was said - only fill silence, not contradictions
 4. Prefer concrete nouns over abstract descriptions
-
-Return ONLY valid JSON. No markdown. No comments. No text before or after JSON.
-If a field is unknown, use "unknown" for enum-like strings, [] for arrays, and null for nullable fields.
-Do not invent named people or named locations unless strongly implied by the transcript.
+5. Identify the civility lesson: what analog threat did Eleanor face, and what is the modern digital equivalent?
 
 Schema and allowed values:
 {
-  "locationType": "school|home|market|park|temple|restaurant|office|other",
+  "locationType": "school|home|market|park|temple|library|restaurant|office|other",
   "locationName": "string|null",
   "decade": "1970s|1980s|1990s|2000s|2010s|unknown",
   "country": "string",
@@ -34,6 +31,13 @@ Schema and allowed values:
       "npcAnchorName": "LibrarianSpot|TeacherSpot|FriendSpot"
     }
   ],
+  "heroObjects": [
+    {
+      "description": "string - detailed visual description for Cube 3D mesh generation",
+      "fallbackSynty": "string - Synty asset name if generation fails",
+      "x": "number", "y": "number", "z": "number"
+    }
+  ],
   "objects": ["string"],
   "lighting": "warm incandescent|harsh fluorescent|natural daylight|golden afternoon|dim",
   "floorMaterial": "worn linoleum|wood planks|concrete|terracotta tile|marble|dirt",
@@ -41,15 +45,28 @@ Schema and allowed values:
   "ceilingHeight": "low|medium|high|very high cathedral",
   "emotionalTone": "nostalgic|joyful|bittersweet|peaceful|anxious|warm",
   "era_details": ["string"],
-  "clueLocations": ["string"]
+  "clueLocations": ["string"],
+  "civility_lesson": {
+    "analog_threat": "One sentence: what threat did Eleanor face in this exact memory?",
+    "digital_parallel": "One sentence: what is the modern digital equivalent of that threat?",
+    "skill_taught": "One word only: verification|skepticism|empathy|privacy|kindness",
+    "puzzle_type": "One of: catalog_forger|phone_scam|rumor_chain|stranger_danger",
+    "puzzle_answer_index": "Integer 0-3: which item is the forged/harmful one",
+    "eleanor_lesson_speech": "Exactly 3 sentences. First person. Past tense. Eleanor speaking to Mia after the puzzle is solved. Warm, specific, never generic. References the exact detail that gave the threat away."
+  }
 }
 
 Additional extraction rules:
 - Keep rooms to 1-4 entries and make names title-cased.
 - Keep people to 0-3 entries and prefer unnamed person with role when name is unknown.
+- heroObjects should contain exactly 1 object: the most emotionally significant item in the memory, described in enough visual detail for 3D mesh generation.
 - Ensure clueLocations references plausible room names from rooms when possible.
 - If decade appears earlier than 1970s or after 2010s, map to "unknown" and preserve evidence in era_details.
+- The civility_lesson.eleanor_lesson_speech MUST be exactly 3 sentences. No more, no less.
+- The civility_lesson.puzzle_answer_index must be a valid integer from 0 to 3.
 - Never output trailing commas.
+
+Output ONLY valid JSON. No preamble. No explanation. No code fences. Just the raw JSON object.
 `;
 
 const LUA_GENERATION_PROMPT = `

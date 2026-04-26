@@ -135,6 +135,61 @@ router.post("/chat", async (req, res) => {
   }
 });
 
+router.post("/tts", async (req, res) => {
+  const { text, voiceId, label } = req.body || {};
+  if (!text || !voiceId) {
+    return res.status(400).json({ ok: false, error: "text and voiceId required" });
+  }
+
+  if (
+    !process.env.ELEVENLABS_API_KEY ||
+    process.env.ELEVENLABS_API_KEY === "PASTE_ELEVENLABS_VOICE_ID_HERE"
+  ) {
+    return res.status(400).json({ ok: false, error: "ELEVENLABS_API_KEY not configured" });
+  }
+
+  try {
+    const audioRes = await axios.post(
+      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
+      {
+        text,
+        model_id: "eleven_multilingual_v2",
+        voice_settings: { stability: 0.75, similarity_boost: 0.82 }
+      },
+      {
+        headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY },
+        responseType: "arraybuffer",
+        timeout: 30000
+      }
+    );
+
+    const audioBuffer = Buffer.from(audioRes.data);
+    const audioUrl = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: "video",
+          folder: "memorydefender/audio",
+          public_id: (label || "clip_" + Date.now()).toLowerCase().replace(/[^a-z0-9_]/g, "_"),
+          format: "mp3"
+        },
+        (err, uploadResult) => (err ? reject(err) : resolve(uploadResult.secure_url))
+      );
+      const readable = new Readable();
+      readable.push(audioBuffer);
+      readable.push(null);
+      readable.pipe(stream);
+    });
+
+    return res.json({ ok: true, audioUrl, label, bytes: audioBuffer.length });
+  } catch (err) {
+    let detail = err?.message || "tts error";
+    if (err?.response?.data) {
+      try { detail = Buffer.from(err.response.data).toString("utf8").slice(0, 300); } catch (_) {}
+    }
+    return res.status(500).json({ ok: false, error: detail });
+  }
+});
+
 module.exports = router;
 
 function getText(response) {
