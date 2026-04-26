@@ -35,7 +35,7 @@ export interface AudioManifest {
 }
 
 export const AUDIO_MANIFEST: AudioManifest = {
-  CLOUDINARY_CLOUD_NAME: "dwbyjgx6o",
+  CLOUDINARY_CLOUD_NAME: "dk3nd5h3v",
   CLOUDINARY_UPLOAD_PRESET: "remember_eleanor_unsigned",
 
   AUDIO_PUBLIC_IDS: {
@@ -46,10 +46,10 @@ export const AUDIO_MANIFEST: AudioManifest = {
   },
 
   AUDIO_URLS: {
-    ELEANOR_OPENING: "",
-    ELEANOR_PUZZLE_HINT: "",
-    ELEANOR_LESSON_SPEECH: "",
-    NARRATOR_INTRO: "",
+    ELEANOR_OPENING: "https://res.cloudinary.com/dk3nd5h3v/video/upload/v1777208649/rememberEleanor/voices/eleanor_opening.mp3",
+    ELEANOR_PUZZLE_HINT: "https://res.cloudinary.com/dk3nd5h3v/video/upload/v1777208422/rememberEleanor/voices/eleanor_puzzle_hint.mp3",
+    ELEANOR_LESSON_SPEECH: "https://res.cloudinary.com/dk3nd5h3v/video/upload/v1777208424/rememberEleanor/voices/eleanor_lesson_speech.mp3",
+    NARRATOR_INTRO: "https://res.cloudinary.com/dk3nd5h3v/video/upload/v1777208427/rememberEleanor/voices/narrator_intro.mp3",
   },
 
   AUDIO_SCRIPTS: {
@@ -70,9 +70,9 @@ export const AUDIO_MANIFEST: AudioManifest = {
   },
 
   VOICE_IDS: {
-    ELEANOR_78: "",
-    YOUNG_ELEANOR_35: "",
-    NARRATOR: "",
+    ELEANOR_78: "0rEo3eAjssGDUCXHYENf",
+    YOUNG_ELEANOR_35: "0TfZ4rvne3QI7UjDxVkM",
+    NARRATOR: "EK4IAYGwCrQUchP03Yjp",
   },
 
   // Firebase web-app config — public by design (see Firebase docs on API keys).

@@ -127,18 +127,52 @@ function patchManifestFile(filePath, updates, label) {
   let src = fs.readFileSync(filePath, "utf8");
   let touched = 0;
   for (const [section, kv] of Object.entries(updates)) {
+    // Anchor on `<section>: {` (the data-block header) to skip past TypeScript
+    // type aliases like `AUDIO_URLS: Record<AudioClipKey, string>;` and inline
+    // shapes like `VOICE_IDS: { ELEANOR_78: string; ... }` that live in the
+    // `AudioManifest` interface earlier in the file. We carve out each
+    // balanced `{...}` block in turn and skip blocks that don't contain a
+    // quoted-string value (those are type aliases, not real data).
+    const headerRe = new RegExp(`\\b${section}\\b\\s*:\\s*\\{`, "g");
+    const blocks = [];
+    let m;
+    while ((m = headerRe.exec(src)) !== null) {
+      const openBraceIdx = m.index + m[0].length - 1;
+      let depth = 1;
+      let i = openBraceIdx + 1;
+      while (i < src.length && depth > 0) {
+        const ch = src[i];
+        if (ch === "{") depth += 1;
+        else if (ch === "}") depth -= 1;
+        i += 1;
+      }
+      if (depth === 0) {
+        blocks.push({ start: openBraceIdx + 1, end: i - 1 });
+      }
+    }
+
+    // Pick the first block that actually contains `key: "value"` shape — that's
+    // the data literal, not a type signature.
+    const dataBlock = blocks.find(({ start, end }) => /:\s*"/.test(src.slice(start, end)));
+    if (!dataBlock) {
+      console.warn(`  ! [${label}] could not locate '${section}: {…"…"…}' data block — skipping`);
+      continue;
+    }
+    const before = src.slice(0, dataBlock.start);
+    let body = src.slice(dataBlock.start, dataBlock.end);
+    const after = src.slice(dataBlock.end);
+
     for (const [key, val] of Object.entries(kv)) {
       const safeVal = typeof val === "string" ? val.replace(/"/g, '\\"') : val;
-      const re = new RegExp(
-        `(\\b${section}\\b[\\s\\S]*?\\b${key}\\b\\s*:\\s*)"([^"]*)"`
-      );
-      if (re.test(src)) {
-        src = src.replace(re, (_m, head) => `${head}"${safeVal}"`);
+      const keyRe = new RegExp(`(\\b${key}\\b\\s*:\\s*)"([^"]*)"`);
+      if (keyRe.test(body)) {
+        body = body.replace(keyRe, (_m, head) => `${head}"${safeVal}"`);
         touched += 1;
       } else {
         console.warn(`  ! [${label}] could not find ${section}.${key} — skipping`);
       }
     }
+    src = before + body + after;
   }
   fs.writeFileSync(filePath, src);
   console.log(`  ${label}: patched ${touched} field(s) (${path.relative(process.cwd(), filePath)})`);

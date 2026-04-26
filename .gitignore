@@ -43,3 +43,7 @@ backend/smoke-models.js
 .tools/
 *-service-account.json
 firebase-service-account.json
+
+# Member B audio pipeline — local mp3 cache + scratch deploy scripts
+tools/audio-cache/
+.tmp-vultr-*.sh
