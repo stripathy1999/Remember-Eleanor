@@ -1,3 +1,0 @@
-uagents
-httpx
-python-dotenv

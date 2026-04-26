@@ -1,11 +1,16 @@
 {
-  "name": "memoryquest-backend",
-  "version": "1.0.0",
-  "description": "MemoryQuest backend API",
+  "name": "remember-eleanor-backend",
+  "version": "0.2.0",
+  "description": "Remember Eleanor — Express API: Gemini Vision + 4-agent ADK pipeline + Firebase + MongoDB Atlas + Cloudinary + ElevenLabs",
   "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test:e2e": "node test-e2e.js",
+    "test:agents": "node test-agents.js"
   },
   "dependencies": {
     "@google/genai": "^1.50.1",
@@ -15,6 +20,7 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "firebase-admin": "^13.8.0",
     "mongoose": "^8.13.2"
   }
 }

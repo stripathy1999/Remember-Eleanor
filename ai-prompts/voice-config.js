@@ -1,37 +1,39 @@
-// MemoryDefender ElevenLabs voice mappings
-// Eleanor 78   → Sarah   (Mature, Reassuring, Confident)
-// Young Eleanor → Matilda (Knowledgeable, Professional)
-// Mia 12       → Jessica (Playful, Bright, Warm)
-// Narrator     → Lily    (Velvety Actress, British)
-//
-// Legacy Librarian/Teacher/Friend keys kept for backward compatibility
-// with existing NPC chat routes.
+/**
+ * Remember Eleanor — ElevenLabs voice mappings.
+ *
+ * Three demo voices:
+ *   Eleanor78        - 78-year-old patient (warm, halting, deliberate)
+ *   YoungEleanor35   - the WHISPER voice (Hannah's hint arrives as Eleanor's younger self)
+ *   Narrator         - reads journal entries aloud
+ *
+ * Voice IDs are sourced first from environment variables (so Member B can swap real
+ * Voice Design IDs in without touching code), then fall back to working defaults.
+ */
 
 const NPC_VOICE_IDS = {
-  Eleanor78: "EXAVITQu4vr4xnSDxMaL",
-  YoungEleanor35: "XrExE9yKIg1WjnnlVkGX",
-  Mia12: "cgSgspJ2msm6clMCkdW9",
-  Narrator: "pFZP5JQG7iQjIQuC4Bku",
-  Librarian: "XrExE9yKIg1WjnnlVkGX",
-  Teacher: "JBFqnCBsd6RMkjVDRZzb",
-  Friend: "cgSgspJ2msm6clMCkdW9"
+  Eleanor78: process.env.ELEANOR78_VOICE_ID || "EXAVITQu4vr4xnSDxMaL",
+  YoungEleanor35: process.env.YOUNG_ELEANOR_VOICE_ID || "XrExE9yKIg1WjnnlVkGX",
+  Narrator: process.env.NARRATOR_VOICE_ID || "pFZP5JQG7iQjIQuC4Bku",
+
+  // Aliases — the in-browser scene may have ambient characters that map to these roles.
+  Librarian: process.env.YOUNG_ELEANOR_VOICE_ID || "XrExE9yKIg1WjnnlVkGX",
+  Friend: process.env.FRIEND_VOICE_ID || "cgSgspJ2msm6clMCkdW9",
+  Colleague: process.env.COLLEAGUE_VOICE_ID || "JBFqnCBsd6RMkjVDRZzb"
 };
 
 const NPC_PERSONALITIES = {
+  Eleanor78:
+    "warm, slightly halting, deliberate pauses, 78-year-old retired Korean-American librarian with early Alzheimer's, speaks with quiet authority and love",
   YoungEleanor35:
     "confident, warm, sharp-eyed, Korean-American librarian in her mid-30s, loved children, knew every book by heart",
-  Eleanor78:
-    "warm, slightly halting, deliberate pauses, 78-year-old retired librarian with early Alzheimer's, speaks with authority and love",
-  Mia12:
-    "curious, slightly breathless, bright 12-year-old who genuinely wants to understand, asks questions naturally",
   Narrator:
     "calm, measured, unhurried, reads journal entries as if they are precious documents",
   Librarian:
-    "confident, warm, sharp-eyed, loved children, knew every book by heart",
-  Teacher:
-    "enthusiastic, encouraging, memorable stories, slightly formal but deeply kind",
+    "confident, warm, sharp-eyed, knew every book by heart",
   Friend:
-    "curious, energetic, always asking questions, loyal"
+    "curious, energetic, loyal",
+  Colleague:
+    "enthusiastic, encouraging, deeply kind"
 };
 
 module.exports = { NPC_VOICE_IDS, NPC_PERSONALITIES };
