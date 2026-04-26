@@ -83,4 +83,30 @@ router.post("/assign-prompt", async (req, res) => {
   return res.json({ ok: true, patientId, prompt });
 });
 
+router.post("/share-memory", async (req, res) => {
+  const { memoryId, caregiverId } = req.body || {};
+  if (!memoryId) {
+    return res.status(400).json({ ok: false, error: "memoryId required" });
+  }
+
+  const shareLink = `https://www.roblox.com/games/${process.env.ROBLOX_PLACE_ID || "10059997580"}?memoryId=${memoryId}`;
+
+  try {
+    const mongoose = require("mongoose");
+    if (mongoose.connection.readyState === 1) {
+      const db = mongoose.connection.db;
+      await db.collection("shares").insertOne({
+        memoryId,
+        caregiverId: caregiverId || null,
+        shareLink,
+        createdAt: new Date()
+      });
+    }
+  } catch (err) {
+    console.warn("[share-memory] DB insert failed (non-fatal):", err?.message);
+  }
+
+  return res.json({ ok: true, shareLink });
+});
+
 module.exports = router;

@@ -1,188 +1,171 @@
-# MemoryQuest
+# MemoryDefender
 
-**LA Hacks 2025** · Full concept + technical architecture
+**LA Hacks 2026** · A Roblox-native reminiscence therapy experience where a grandmother's memories teach her granddaughter to navigate the digital world.
 
-> *Describe someone you miss in one sentence. We put their voice in a world you can walk through.*
-
-MemoryQuest is a game that rebuilds places you loved and people you miss—from a single sentence—so you can walk through them again, talk to them again, and remember what life felt like.
+> *Eleanor's memories from the 1970s–1990s contain every lesson Mia needs to survive online in 2026. A forged catalog card is a backdated screenshot. A phone scam is a phishing email. A whispered rumor is viral misinformation.*
 
 ---
 
-## The problem
+## The Idea
 
-Memory fades. The people and places that shaped us become ghosts.
+MemoryDefender does two things simultaneously inside Roblox:
 
-Adults with early memory loss, dementia, ADHD, or even just the relentless pace of a busy life slowly lose access to **autobiographical memory**—the school hallway that smelled like chalk, the grandmother’s kitchen, the best friend’s laugh. Photos feel static. Journaling can feel clinical. There is little that lets you truly **go back**.
+1. **Reminiscence therapy for Eleanor** (78, early-stage Alzheimer's) — revisiting personal memories slows cognitive decline, reduces anxiety, and helps maintain identity.
+2. **Digital literacy for Mia** (12, Eleanor's granddaughter) — each memory contains a puzzle based on an analog threat Eleanor faced, teaching the modern digital equivalent through lived experience.
 
-> *“I remember there was a big library with wooden shelves, and my teacher used to sit near the window. I haven’t thought about it in 20 years.”*
-
----
-
-## Who it’s for
-
-Memory loss and fragmentation are widespread:
-
-- Early Alzheimer’s patients losing episodic memory  
-- Adults with ADHD who struggle to access emotional continuity from childhood  
-- Elderly users who live in fragments of a past they can’t reach  
-- Immigrants and diaspora communities cut off from physical places that no longer exist  
-- Anyone who simply moved on too fast  
+The experience runs entirely inside Roblox — free, multi-device, no download, no age gate. Eleanor and Mia walk into Eleanor's memories together.
 
 ---
 
-## What’s missing today
+## The Story — Eleanor Park
 
-Existing tools—photo albums, journaling apps, therapy exercises—are mostly **passive**. You observe the memory.
+Eleanor Park is 78 years old. She worked at the Oakland Public Library for 41 years. She came to the United States from South Korea in 1971 to study library science at UC Berkeley. She was diagnosed with early-stage Alzheimer's in 2024.
 
-MemoryQuest lets you **inhabit** it: walk the space, hear a voice that evokes someone you knew, and follow clues that mirror how nostalgia actually works—one trigger pulling the next.
-
----
-
-## The experience (step by step)
-
-### 1. You describe a memory in plain language
-
-You type or speak freely—often a single sentence is enough (for example: a school in a given year, a librarian’s name, a hall where annual day happened). No rigid forms.
-
-- **Google Gemini** — extracts scene entities (people, places, objects, era, tone)  
-- **MongoDB** — stores the raw fragment and structured scene data  
-
-### 2. We build your world inside Roblox
-
-The backend turns the description into an explorable 3D place: hallways, library, stage, and so on. Visuals lean **impressionistic**—slightly dreamlike—because that matches how memory feels.
-
-- **Gemini** — scene JSON schema  
-- **Roblox Open Cloud** — place generation from that schema  
-- **Cloudinary** — era-specific textures (e.g. worn linoleum, chalk-dusted boards)  
-
-You get a join link to the generated experience.
-
-### 3. Scavenger hunt — clues anchored to your story
-
-You spawn in the world; the first clue points you toward something emotionally meaningful (“the person who always knew where every book was…”). Following clues **forces exploration**—like real nostalgia, one detail unlocks the next.
-
-- **Luau (Roblox)** — hunt logic, triggers, interactions  
-- **Gemini** — clue generation tied to your memory fragment  
-
-### 4. You talk to people—they respond in character
-
-NPCs use **memory-aware dialogue** (Gemini, streaming where possible) and **synthesized voice** (ElevenLabs). If you described how someone sounded or acted, voice design can aim to match that. Dialogue and audio are proxied so keys stay off the client.
-
-- **Gemini** — contextual NPC dialogue  
-- **ElevenLabs** — live TTS / voice design  
-- **Roblox** — interaction UI, `AudioService` for playback  
-- **Vultr** — API proxy between Roblox and external services  
-
-### 5. Deeper exploration and micro-memories
-
-The hunt is structured so major areas get visited. Objects can be interactive; optional prompts invite you to add a detail (“Do you remember anything about this room?”). Additions can be logged to enrich the session and archive.
-
-### 6. Session end — your Memory Journal
-
-When the run completes, the system aggregates rooms visited, NPC exchanges, interactions, and your additions. **Gemini** writes a first-person narrative journal entry; **Cloudinary** can produce a soft cover image. The entry is saved to your profile so repeated sessions become a **living personal archive**.
+Hannah (44, Eleanor's daughter) manages the experience as caregiver. Mia (12, Eleanor's granddaughter) learns digital safety through Eleanor's stories.
 
 ---
 
-## Sponsor stack (what each layer owns)
+## How It Works
 
-| Partner | Role |
-|--------|------|
-| **ElevenLabs** | Voice of people you miss—Voice Design for custom profiles, streaming TTS into Roblox |
-| **Google Cloud + Gemini** | Extraction, clues, NPC dialogue, journal narrative; Speech-to-Text for voice input; Cloud Run for low-latency API hosting |
-| **Roblox** | 3D world, Open Cloud for programmatic places, Luau for gameplay, HttpService to backend |
-| **Cloudinary** | Era textures, nostalgic filters, journal cover art, CDN URLs into Roblox |
-| **MongoDB** | Flexible documents for unique “memory worlds”—users, memories, sessions, journals |
-| **Vultr** | Node.js/Express orchestration, API proxy (keys never in Roblox client), managed DB option |
+### 1. Caregiver Setup (Web)
+Hannah registers via World ID verification, then types a memory prompt: *"Your mother wants to revisit the Oakland Public Library children's section, 1985."*
 
----
+### 2. AI Pipeline (Backend, ~6s)
+Gemma 4 31B parses the prompt → structured scene JSON with room layout, hero objects, NPC dialogue, puzzle parameters, civility lesson, and journal narrative → MongoDB stores the document with 768-dimension vector embedding.
 
-## Technical pipeline (end-to-end)
+### 3. World Generation (Roblox, ~12s)
+Roblox Open Cloud Execute Luau API assembles the room from Synty assets. Cube 3D `GenerationService` materializes one hero object (the brass desk lamp). Cognition MCP validates all AI-generated Lua before execution.
 
-### Step 1 — Input
+### 4. Eleanor & Mia Play Together
+Eleanor joins, walks through her memory. Mia joins via share link. They solve the civility puzzle together — identifying a forged catalog card teaches source verification, the same skill needed to spot AI misinformation in 2026.
 
-User text or voice → Speech-to-Text when needed → POST to backend → **Gemini** returns structured JSON (location type, decade, people, objects, tone). Document saved in **`memories`** collection.
+### 5. Memory Journal
+Gemma 4 generates a first-person journal entry. ElevenLabs narrates it. The Memory Archive connects semantically similar memories via MongoDB Vector Search.
 
-### Step 2 — Scene build
-
-- **Cloudinary** generates multiple era-specific textures; URLs stored on the memory doc.  
-- **Roblox Open Cloud** receives scene JSON + asset URLs → rooms, decals, NPC placement.  
-- **ElevenLabs Voice Design** per named person → voice profile IDs stored on NPC records.  
-
-### Step 3 — Live play
-
-Player joins the place. NPC chat triggers **HttpService** to the backend with NPC id, history, and memory context. **Gemini** streams reply; full text goes to **ElevenLabs** with that NPC’s voice; audio returns to **AudioService**. Room visits, chats, interactions, and optional user additions append to **`sessions`**.
-
-### Step 4 — Journal
-
-Session end → aggregate events from MongoDB → **Gemini** writes ~250 words first person → **Cloudinary** cover image → persist in **`journals`** and surface in a web archive viewer.
+### 6. CareNetwork Dashboard
+Hannah sees: memories visited, journal entries, Mia's puzzle completion, and family sharing controls.
 
 ---
 
-## MongoDB model (high level)
+## Tech Architecture
 
-- **`users`** — profile, preferences, index into memory history  
-- **`memories`** — raw input, Gemini scene JSON, Cloudinary URLs  
-- **`sessions`** — timestamped gameplay events (rooms, NPCs, objects, additions)  
-- **`journals`** — narrative text, cover asset, links back to memories  
-
----
-
-## Why it matters (beyond a hackathon)
-
-Rough scale referenced in the concept deck:
-
-- **~55M** people worldwide living with dementia, many with autobiographical memory challenges  
-- **~366M** adults with ADHD, with fragmented access to childhood emotional memory  
-- Few products combine **voice-first memory input** with **immersive 3D playable recall** in this way  
-
----
-
-## 36-hour build plan (summary)
-
-| Phase | Hours | Focus |
-|-------|-------|--------|
-| Core backend | 0–10 | Vultr Node server, MongoDB schema, Gemini extraction, Speech-to-Text, Roblox Open Cloud auth, ElevenLabs smoke test |
-| Game pipeline | 10–24 | Cloudinary textures, place gen from JSON, Luau NPC + HttpService, streaming dialogue, audio in Roblox, 3-clue hunt, session logging |
-| Polish + demo | 24–36 | Journal + web UI, nostalgic filters, DevPost + 90s video; fallback: one hand-built Roblox scene if Open Cloud lags |
-
----
-
-## Demo pitch (90 seconds)
-
-Speak a school memory → Roblox world loads from that input → walk to the library → talk to the NPC → they answer with a matched voice → show the generated **Memory Journal**. Six integrations, one emotional beat.
+```
+[CAREGIVER WEB]              [ROBLOX]
+Hannah → World ID verify     Eleanor joins Memory Hub
+Types memory prompt           Mia joins via share link
+CareNetwork dashboard         Library puzzle + NPC narration
+        │                              │
+        ▼                              ▲
+[VULTR BACKEND — 104.238.140.128:3000]
+POST /memory/transcribe
+POST /memory/generate-world ───────────┘
+GET  /memory/demo-seed
+GET  /memory/similar/:id
+POST /journal/generate
+POST /caregiver/share-memory
+POST /verify/worldid
+        │
+   ┌────┼────────┬──────────┬────────────┐
+   ▼    ▼        ▼          ▼            ▼
+[Gemma 4] [MongoDB] [ElevenLabs] [Cognition MCP]
+ 31B      Atlas      TTS          Validates Lua
+ Scene    Vector     4 voices     before push
+ JSON     Search     → Cloudinary
+ Puzzle              CDN audio
+ Journal
+```
 
 ---
 
-## Repository
+## Memory Levels
 
-This repo hosts project documentation and will grow with implementation. Concept and architecture are from the **MemoryQuest** LA Hacks deck.
+| Level | Setting | Analog Threat | Digital Parallel | Skill |
+|-------|---------|---------------|------------------|-------|
+| **1 — The Catalog Forger** | Oakland Public Library, 1985 | Forged catalog cards with backdated acquisition dates | Backdated screenshots, edited timestamps | Source verification |
+| 2 — The Phone Scam | Library back office, 1995 | Social engineering call for account credentials | Phishing emails, credential harvesting | Verify through channels you initiate |
+| 3 — The Whispered Rumor | UC Berkeley, 1972 | False rumor about a student | Viral misinformation, cyberbullying | Don't amplify unverified information |
 
-**Integrations:** ElevenLabs · Google Cloud (Gemini, Speech-to-Text, Cloud Run) · Roblox · Cloudinary · MongoDB · Vultr
+Level 1 is fully built. Level 2 is a stretch goal. Level 3 exists in the DevPost roadmap.
 
-## Frontend Deliverables (Member D)
+---
 
-The frontend app now lives in `frontend` and is scaffolded with Cloudinary's required starter kit (`create-cloudinary-react`).
+## Prize Targets
 
-- Run locally:
-  - `cd frontend`
-  - `npm install`
-  - `npm run dev`
-- Required env values are listed in `frontend/.env.example`.
-- Core pages implemented:
-  - Memory input and keyboard mode: `frontend/src/pages/RecordPage.tsx`
-  - Generation loading: `frontend/src/pages/LoadingPage.tsx`
-  - Join handoff: `frontend/src/pages/JoinPage.tsx`
-  - Journal page with Cloudinary `AdvancedImage`: `frontend/src/pages/JournalPage.tsx`
-  - Caregiver World ID verification flow: `frontend/src/pages/CaregiverVerifyPage.tsx`
-  - Arista-aligned CareNetwork dashboard: `frontend/src/pages/CareNetworkPage.tsx`
+| Prize | Technology | Angle |
+|-------|-----------|-------|
+| **Roblox Civility** | Studio, Cube 3D, Open Cloud, ProximityPrompts, AudioService | Civility lesson woven into puzzle mechanic |
+| **Google Cloud / Gemma 4** | Gemma 4 31B scene extraction + journal generation | Single pipeline call generates full experience |
+| **Cognition MCP** | Lua validation before execution | Zero untested AI code reaches patients |
+| **Fetch.ai Agentverse** | 6-API orchestration agent | Retry logic ensures reliable delivery |
+| **ElevenLabs** | 4 Voice Design profiles | Emotional peak depends on voice quality |
+| **MongoDB** | Atlas + Vector Search | Memory Archive maps Eleanor's identity |
+| **Cloudinary** | Audio CDN with normalization | Reliable delivery on any device |
+| **World ID** | Caregiver verification | Only verified humans assign memory prompts |
 
-### Deployment placeholders
+---
 
-- Vercel URL: `TBD`
-- GoDaddy domain: `memoryquest.app` (or fallback)
+## Running Locally
+
+### Backend
+```bash
+cd backend
+cp .env.example .env  # Fill in API keys
+npm install
+npm run dev
+# Server runs on http://localhost:3000
+```
+
+### Frontend
+```bash
+cd frontend
+cp .env.example .env.local  # Fill in keys
+npm install
+npm run dev
+# Dev server on http://localhost:5173
+```
+
+### Key Endpoints
+- `GET /health` — service health check
+- `GET /memory/demo-seed` — pre-generated Eleanor library memory (instant, no AI call)
+- `POST /memory/transcribe` — store a memory transcript
+- `POST /memory/generate-world` — full pipeline: Gemma 4 → Lua validation → Roblox queue
+- `POST /caregiver/share-memory` — generate Roblox share link for family
+- `GET /verify/caregiver/init` — World ID verification init
+- `GET /caregiver/patients` — caregiver dashboard data
+
+---
+
+## Team Build Order
+
+| Member | Role | Focus |
+|--------|------|-------|
+| **A — Sakshi** | Backend Lead | Vultr, Node.js, Gemma 4, MongoDB, Cognition MCP, Fetch.ai |
+| **B** | Prompt & Voice | SCENE_EXTRACTION_PROMPT updates, ElevenLabs Voice Design |
+| **C** | Roblox Developer | Roblox Studio, Luau, Cube 3D, Open Cloud integration |
+| **D** | Frontend & Demo | React web app, DevPost, demo video |
+
+Sequential build: A → B → C → D.
+
+---
+
+## Repository Structure
+
+```
+├── backend/          # Express API server
+│   ├── routes/       # memory, npc, journal, verify, caregiver, roblox, session
+│   ├── models/       # Mongoose schemas (Memory, Journal, Session, User)
+│   ├── services/     # Lua validator (Cognition MCP)
+│   └── utils/        # Lua builder (deterministic scene → Luau)
+├── frontend/         # Vite + React + TypeScript
+│   └── src/pages/    # Landing, Record, Loading, Join, Journal, CareNetwork, CaregiverVerify
+├── roblox/           # Rojo project with Luau scripts
+│   └── src/          # Client, Server, Shared scripts
+├── ai-prompts/       # Prompt templates and voice config
+└── mcp-roblox-context/  # MCP server for Roblox context
+```
 
 ---
 
 ## License
 
-Specify a license when code is added. Until then, all rights reserved by the project authors unless otherwise stated.
+All rights reserved by the project authors unless otherwise stated.

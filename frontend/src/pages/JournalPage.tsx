@@ -10,7 +10,6 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string | undefined;
 interface JournalResponse {
   narrative?: string;
   coverImageUrl?: string;
-  coverPublicId?: string;
 }
 
 interface SimilarMemory {
@@ -47,9 +46,8 @@ export default function JournalPage() {
   const coverImage = useMemo(() => {
     if (directCoverUrl) return null;
     if (!cld) return null;
-    const publicId = journal?.coverPublicId || 'memoryquest/covers/default';
-    return cld.image(publicId).effect(sepia().level(50)).effect(vignette());
-  }, [directCoverUrl, journal?.coverPublicId]);
+    return cld.image('memoryquest/covers/default').effect(sepia().level(50)).effect(vignette());
+  }, [directCoverUrl]);
 
   if (!BACKEND_URL) {
     return (

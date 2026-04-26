@@ -33,7 +33,7 @@ app.use("/caregiver", require("./routes/caregiver"));
 app.use("/roblox", require("./routes/roblox"));
 
 app.get("/health", (req, res) =>
-  res.json({ ok: true, service: "MemoryQuest", time: new Date() })
+  res.json({ ok: true, service: "MemoryDefender", time: new Date() })
 );
 
 app.use((err, _req, res, _next) => {
