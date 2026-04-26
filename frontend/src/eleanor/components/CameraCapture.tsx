@@ -20,13 +20,10 @@ export interface AnalyzedScene {
   objects?: string[];
   era_details?: string[];
   embedding?: number[];
-  cognitive_engagement?: {
-    eleanor_lesson_speech?: string;
-    puzzle_type?: string;
-    puzzle_context?: string;
-    puzzle_answer_index?: number;
-    [k: string]: unknown;
-  };
+  // 3-sentence first-person recollection produced by Gemini Vision /
+  // MemoryParser. Replaces the old cognitive_engagement / eleanor_lesson_speech
+  // / puzzle schema.
+  eleanor_narration?: string;
   transcript?: string;
   [k: string]: unknown;
 }

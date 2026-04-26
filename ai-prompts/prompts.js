@@ -2,9 +2,9 @@
  * Remember Eleanor — prompt library.
  *
  * Reminiscence therapy for Alzheimer's patients, with Hannah as caregiver.
- * The catalog-forger puzzle remains, but as Eleanor's OWN cognitive engagement —
- * a moment of agency and identity reinforcement for HER. The previous schema where
- * the puzzle solution was framed as teaching a child has been removed entirely.
+ * The patient flow is intentionally puzzle-free: Eleanor sees the scene, hears
+ * her own younger voice softly recall what she remembers, and watches the
+ * journal write itself word by word. No interactive task, no right/wrong gate.
  */
 
 const SCENE_EXTRACTION_PROMPT = `
@@ -17,9 +17,8 @@ holds an old photograph up to her camera, or describes a memory in her own words
 2. Infer realistic sensory and spatial details from cultural and era context.
 3. Never contradict what was said — only fill silence, not contradictions.
 4. Prefer concrete nouns over abstract descriptions.
-5. Identify a single cognitive engagement moment that lets THE PATIENT exercise her own
-   competence (a problem she once solved, an order she once knew, a face she once recognised).
-   This is for her own identity reinforcement. NEVER a lesson she is teaching to a child.
+5. Compose a short spoken memory in Eleanor's own voice — what she would softly say
+   while looking at this scene. It is recollection, not instruction.
 
 Schema and allowed values:
 {
@@ -55,19 +54,14 @@ Schema and allowed values:
   "ceilingHeight": "low|medium|high|very high cathedral",
   "emotionalTone": "nostalgic|nostalgic_warm|joyful|bittersweet|peaceful|anxious|warm|melancholy",
   "era_details": ["string"],
-  "cognitive_engagement": {
-    "puzzle_type": "catalog_forger|recipe_order|family_photo_id|none",
-    "puzzle_context": "One sentence: what scenario from THIS memory engages the patient's own past competence",
-    "puzzle_answer_index": 0,
-    "eleanor_lesson_speech": "EXACTLY 3 sentences. First person. Past tense. About the patient's OWN identity, instincts, and capability. NEVER about teaching another person."
-  }
+  "eleanor_narration": "EXACTLY 3 sentences. First person, present-tense recollection — the words Eleanor would softly say while looking at this scene. Warm, sensory, specific. Reference at least one concrete object or person from the memory. Spoken aloud, not written. NEVER directed at anyone else."
 }
 
 Hard rules:
 - heroObjects must contain exactly 1 entry: the most emotionally significant item in the memory.
 - rooms: 1-4 entries, title-cased.
-- cognitive_engagement.eleanor_lesson_speech MUST be exactly 3 sentences. It is Eleanor speaking about HERSELF. It must not be framed as teaching, showing, instructing, or speaking to another person.
-- Never use the words "Roblox", "AI", "app", "session", "puzzle game", or anachronisms.
+- eleanor_narration MUST be exactly 3 sentences. It is Eleanor speaking aloud as the memory surfaces. No salutations, no dateline, no second-person address.
+- Never use the words "Roblox", "AI", "app", "session", "puzzle", or anachronisms.
 - Never output trailing commas. Never add commentary before or after the JSON.
 - Output ONLY valid JSON. No preamble. No explanation. No code fences.
 `;

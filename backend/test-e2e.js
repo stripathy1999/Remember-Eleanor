@@ -3,7 +3,7 @@
  *
  *   1.  GET  /health                              -> ok, integrations status
  *   2.  POST /memory/transcribe                   -> memoryId
- *   3.  POST /memory/analyze-photo                -> Gemini Vision scene + cognitive_engagement
+ *   3.  POST /memory/analyze-photo                -> Gemini Vision scene + eleanor_narration
  *   4.  Pipeline: 4 ADK agents in process         -> scene/journal/embedding
  *   5.  POST /memory/generate-world               -> sceneJson + journalText + joinUrl
  *   6.  POST /memory/resonance                    -> resonantCount
@@ -130,18 +130,21 @@ async function main() {
     const scene = r.data?.scene;
     if (r.data?.ok && scene) {
       pass("/memory/analyze-photo returned scene", `locationType=${scene.locationType}, decade=${scene.decade}`);
-      const ce = scene.cognitive_engagement;
-      if (ce) {
-        const speech = (ce.eleanor_lesson_speech || "").toLowerCase();
-        const forbidden = ["mia", "granddaughter", "child", "teach", "showing", "lesson for"];
-        const offending = forbidden.filter((w) => speech.includes(w));
+      const narration = (scene.eleanor_narration || "").trim();
+      if (narration) {
+        const lower = narration.toLowerCase();
+        const forbidden = ["mia", "granddaughter", "child", "teach", "showing", "puzzle", "lesson"];
+        const offending = forbidden.filter((w) => lower.includes(w));
         if (offending.length === 0) {
-          pass("eleanor_lesson_speech is about Eleanor herself", "no Mia/teach/child framing detected");
+          pass("eleanor_narration is Eleanor's spoken memory", `${narration.length} chars, no puzzle/teach framing`);
         } else {
-          fail("eleanor_lesson_speech contains forbidden framing", `words: ${offending.join(", ")}`);
+          fail("eleanor_narration contains forbidden framing", `words: ${offending.join(", ")}`);
         }
       } else {
-        warn("scene.cognitive_engagement absent", "fallback should have been injected");
+        warn("scene.eleanor_narration absent", "fallback should have been injected");
+      }
+      if (scene.cognitive_engagement) {
+        fail("scene.cognitive_engagement still present", "puzzle/lesson schema should be gone");
       }
     } else {
       fail("/memory/analyze-photo", JSON.stringify(r.data).slice(0, 200));
@@ -394,29 +397,32 @@ async function main() {
   }
 
   // ── 12: /memory/demo-seed
-  log.step(12, "GET /memory/demo-seed (reframed, no Mia)");
+  log.step(12, "GET /memory/demo-seed (puzzle-free, narration only)");
   try {
     const r = await axios.get(`${BASE}/memory/demo-seed`);
     const seed = r.data?.memory;
-    if (seed?.scene?.cognitive_engagement && !seed?.scene?.civility_lesson) {
-      pass("demo-seed uses cognitive_engagement", `puzzle_type=${seed.scene.cognitive_engagement.puzzle_type}`);
+    const narration = (seed?.scene?.eleanor_narration || "").trim();
+    if (narration && !seed?.scene?.civility_lesson && !seed?.scene?.cognitive_engagement) {
+      pass("demo-seed exposes eleanor_narration", `${narration.length} chars`);
     } else if (seed?.scene?.civility_lesson) {
       fail("demo-seed still has civility_lesson", "Mia framing not removed");
+    } else if (seed?.scene?.cognitive_engagement) {
+      fail("demo-seed still has cognitive_engagement", "puzzle schema should be gone");
     } else {
-      warn("demo-seed scene missing cognitive_engagement", JSON.stringify(seed?.scene || {}).slice(0, 200));
+      warn("demo-seed scene missing eleanor_narration", JSON.stringify(seed?.scene || {}).slice(0, 200));
     }
     if (typeof seed?.joinUrl === "string" && !seed.joinUrl.includes("roblox.com")) {
       pass("demo-seed joinUrl is not Roblox", seed.joinUrl);
     } else {
       fail("demo-seed joinUrl regression", seed?.joinUrl);
     }
-    const speech = (seed?.scene?.cognitive_engagement?.eleanor_lesson_speech || "").toLowerCase();
-    const forbidden = ["mia", "granddaughter", "child"];
-    const offending = forbidden.filter((w) => speech.includes(w));
+    const lower = narration.toLowerCase();
+    const forbidden = ["mia", "granddaughter", "child", "puzzle", "lesson"];
+    const offending = forbidden.filter((w) => lower.includes(w));
     if (offending.length === 0) {
-      pass("demo-seed lesson_speech has no Mia/granddaughter/child");
+      pass("demo-seed narration has no Mia/puzzle/lesson");
     } else {
-      fail("demo-seed lesson_speech regression", `words: ${offending.join(", ")}`);
+      fail("demo-seed narration regression", `words: ${offending.join(", ")}`);
     }
   } catch (err) {
     fail("/memory/demo-seed", err?.response?.data?.error || err?.message);

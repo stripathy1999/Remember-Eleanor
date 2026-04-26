@@ -67,7 +67,8 @@ camera frame ──▶ POST /memory/analyze-photo                  ▲
 - `utils/luaBuilder.js` — deleted
 - `services/luaValidator.js` — deleted (Cognition MCP integration moves to a content validator)
 - `agent_digital_educator` — does not exist; pipeline is exactly 4 agents
-- `civility_lesson` schema — replaced with `cognitive_engagement` (about Eleanor's own identity, not a child's lesson)
+- `civility_lesson` schema — removed; the patient flow has no lesson, just memory recall
+- `cognitive_engagement` / `puzzle_type` / `puzzle_answer_index` / `eleanor_lesson_speech` — removed; replaced by a single `scene.eleanor_narration` string (3 sentences, first-person spoken recollection)
 - `Mia12` voice — removed; voices are `Eleanor78`, `YoungEleanor35`, `Narrator`
 
 ## Env vars

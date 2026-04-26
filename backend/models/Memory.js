@@ -1,15 +1,5 @@
 const mongoose = require("mongoose");
 
-const cognitiveEngagementSchema = new mongoose.Schema(
-  {
-    puzzle_type: String,
-    puzzle_context: String,
-    puzzle_answer_index: Number,
-    eleanor_lesson_speech: String
-  },
-  { _id: false }
-);
-
 const worldSchema = new mongoose.Schema(
   {
     scene_description: String,
@@ -28,7 +18,7 @@ module.exports = mongoose.model(
     photoPublicId: String,
     photoFrameUrl: String,
     sceneJson: Object,
-    cognitive_engagement: cognitiveEngagementSchema,
+    eleanor_narration: String,
     world: worldSchema,
     journalText: String,
     cloudinaryAssets: [String],

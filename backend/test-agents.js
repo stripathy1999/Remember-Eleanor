@@ -23,8 +23,7 @@ const {
   const scene = await agentMemoryParser(transcript);
   console.log("locationType:", scene.locationType);
   console.log("decade:", scene.decade);
-  console.log("cognitive_engagement.puzzle_type:", scene.cognitive_engagement?.puzzle_type);
-  console.log("eleanor_lesson_speech:", scene.cognitive_engagement?.eleanor_lesson_speech);
+  console.log("eleanor_narration:", scene.eleanor_narration);
 
   console.log("\n[Agent 2] World Builder ...");
   const world = await agentWorldBuilder(scene);

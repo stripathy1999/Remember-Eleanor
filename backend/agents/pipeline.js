@@ -9,9 +9,9 @@
  *   + agentMomentSummariser   Gemini 2.0 Flash (one warm sentence for family journal)
  *   + runFullPipeline         orchestrator
  *
- * Eleanor's lesson speech is about *her own* identity and capability — never about
- * teaching anyone else. The previous Roblox / digital-literacy / child-bridging frame
- * is intentionally gone from this codebase.
+ * The puzzle/lesson framing is gone. The patient flow is now: Gemini Vision
+ * reads the photo -> Eleanor's spoken memory narration surfaces -> the
+ * journal writes itself word by word. No interactive task, no right/wrong gate.
  */
 const { GoogleGenAI } = require("@google/genai");
 
@@ -117,13 +117,8 @@ const PARSER_FALLBACK = {
   objects: ["a familiar thing"],
   heroObjects: [{ description: "a personal object that mattered", x: 0, y: 1, z: -8 }],
   people: [{ description: "the patient herself, quietly remembering", role: "self", x: -5, y: 0, z: -10 }],
-  cognitive_engagement: {
-    puzzle_type: "none",
-    puzzle_context: "Quiet recall, no interactive puzzle in this scene.",
-    puzzle_answer_index: 0,
-    eleanor_lesson_speech:
-      "I still recognise the feel of this place. I always trusted what my hands and eyes told me, and I still do. There is more of me here than I sometimes realise."
-  }
+  eleanor_narration:
+    "Oh — I know this place. The light is the way I remember it. There is more of me here than I sometimes realise."
 };
 
 const MEMORY_PARSER_PROMPT = (transcript) => `
@@ -132,8 +127,9 @@ structured scene data for browser-based reminiscence therapy.
 
 The patient is Eleanor Park, 78, Korean-American, retired Oakland Public Library librarian
 diagnosed with early-stage Alzheimer's in 2024. The memory is HER OWN. There is no child
-present. There is no digital-literacy lesson. The cognitive engagement is for HER, to give
-her a moment of agency and identity reinforcement — never to teach anyone else.
+present, no lesson being taught, no interactive puzzle. The patient experience is simply:
+she sees the scene, hears her own younger voice softly recall what she remembers, and
+watches the journal write itself.
 
 Memory transcript: """${transcript}"""
 
@@ -155,12 +151,7 @@ Output ONLY valid JSON, no preamble, no code fences:
   "rooms": [
     { "name": "Title-Cased Room Name", "description": "1-sentence sensory description" }
   ],
-  "cognitive_engagement": {
-    "puzzle_type": "catalog_forger|recipe_order|family_photo_id|none",
-    "puzzle_context": "One sentence: what scenario from THIS memory engages the patient's own past competence",
-    "puzzle_answer_index": 2,
-    "eleanor_lesson_speech": "EXACTLY 3 sentences. First person. Past tense. Eleanor speaking about HERSELF after the moment of recognition. About being capable, being right, trusting her instincts. NEVER about teaching another person."
-  }
+  "eleanor_narration": "EXACTLY 3 sentences. First person, present-tense recollection — what Eleanor would softly say aloud while looking at this scene. Warm, sensory, specific. Reference at least one concrete object or person from the memory. Spoken aloud, not written. NEVER directed at anyone else."
 }
 
 Hard rules:
@@ -168,7 +159,7 @@ Hard rules:
 - heroObjects must contain exactly 1 object.
 - rooms: 1-4 entries, title-cased.
 - people: 0-3 entries; the patient (role:"self") may be one of them but is not required if the memory is empty of people.
-- cognitive_engagement.eleanor_lesson_speech must be EXACTLY 3 sentences. It is Eleanor speaking about herself. It must not be framed as teaching, showing, or instructing another person.
+- eleanor_narration must be EXACTLY 3 sentences. It is Eleanor speaking aloud as the memory surfaces. No salutations, no dateline, no second-person address.
 - Never output trailing commas. Never add commentary before or after the JSON.
 `;
 
@@ -217,8 +208,8 @@ async function agentMemoryParser(transcript) {
 
   const scene = parseJsonSafe(getText(response), { ...PARSER_FALLBACK });
 
-  if (!scene.cognitive_engagement) {
-    scene.cognitive_engagement = { ...PARSER_FALLBACK.cognitive_engagement };
+  if (typeof scene.eleanor_narration !== "string" || !scene.eleanor_narration.trim()) {
+    scene.eleanor_narration = PARSER_FALLBACK.eleanor_narration;
   }
   return scene;
 }

@@ -96,11 +96,12 @@ router.post("/generate-world", async (req, res) => {
     console.log("[generate-world] running agent 4 (memory curator embedding)...");
     const embedding = await agentMemoryCurator(memory.rawTranscript || JSON.stringify(scene));
 
-    const cognitive = scene.cognitive_engagement || null;
+    const eleanorNarration =
+      typeof scene.eleanor_narration === "string" ? scene.eleanor_narration : null;
 
     Memory.findByIdAndUpdate(memoryId, {
       sceneJson: scene,
-      cognitive_engagement: cognitive,
+      eleanor_narration: eleanorNarration,
       world,
       journalText,
       embedding
@@ -119,7 +120,7 @@ router.post("/generate-world", async (req, res) => {
       memoryId,
       joinUrl,
       sceneJson: scene,
-      cognitive_engagement: cognitive,
+      eleanor_narration: eleanorNarration,
       world,
       journalText,
       embeddingDims: embedding.length,
@@ -291,14 +292,8 @@ router.get("/demo-seed", async (_req, res) => {
         "library cart"
       ],
       era_details: ["card catalog system", "Dewey Decimal posters", "checkout stamp pad", "No Talking sign"],
-      cognitive_engagement: {
-        puzzle_type: "catalog_forger",
-        puzzle_context:
-          "Four catalog cards are laid out at the desk; one has an acquisition date that predates the book's publication.",
-        puzzle_answer_index: 2,
-        eleanor_lesson_speech:
-          "I was right that day. I have always trusted my instincts about dates and the order of things. I am still that woman who notices what does not fit."
-      },
+      eleanor_narration:
+        "Saturday afternoons here are the quiet ones. The brass lamp on the catalog counter glows green, the way it always did. I can feel the warm wood under my hands.",
       world: {
         scene_description:
           "Late afternoon sun pours through the tall west-facing windows and lays itself along the wooden floor. The brass desk lamp at the catalog counter glows green and warm. The picture books on the children's shelves stand quietly, each one a small bright shape.",

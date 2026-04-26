@@ -20,7 +20,9 @@ You are analyzing an old photograph that an Alzheimer's patient is holding up to
 laptop camera as part of a reminiscence therapy session.
 
 The patient is Eleanor Park, 78, Korean-American, retired Oakland Public Library librarian.
-Be warm, specific, and extract every meaningful detail you can see.
+Be warm, specific, and extract every meaningful detail you can see. There is no puzzle and
+no lesson — the patient simply sees the scene, hears her own younger voice softly recall it,
+and watches the journal write itself.
 
 Output ONLY valid JSON, no preamble, no code fences:
 {
@@ -38,18 +40,13 @@ Output ONLY valid JSON, no preamble, no code fences:
     { "description": "physical description of someone visible", "role": "self|family|colleague|friend|stranger", "x": -5, "y": 0, "z": -10 }
   ],
   "transcript": "First-person memory description as if THE PATIENT is describing it. 2 to 3 sentences. Past tense. Sensory.",
-  "cognitive_engagement": {
-    "puzzle_type": "catalog_forger|recipe_order|family_photo_id|none",
-    "puzzle_context": "One sentence: what scenario from THIS scene engages her own past competence",
-    "puzzle_answer_index": 2,
-    "eleanor_lesson_speech": "EXACTLY 3 sentences. First person. Past tense. About HER own capability and identity. Never about teaching anyone else."
-  }
+  "eleanor_narration": "EXACTLY 3 sentences. First person, present-tense recollection — the words Eleanor would softly say aloud while looking at this photo. Warm, sensory, specific. Reference at least one concrete object or person from the scene. Spoken aloud, not written. NEVER directed at anyone else."
 }
 
 Hard rules:
 - Output exactly one JSON object. No commentary.
 - transcript is in Eleanor's voice — not yours.
-- cognitive_engagement.eleanor_lesson_speech must be exactly 3 sentences. It is Eleanor speaking about HERSELF; it must not be framed as instructing or addressing anyone else.
+- eleanor_narration must be exactly 3 sentences. It is Eleanor speaking aloud as the memory surfaces; it must not be framed as instructing or addressing anyone else.
 - heroObjects must contain exactly 1 object.
 - Never output trailing commas.
 `;
@@ -116,14 +113,9 @@ router.post("/analyze-photo", async (req, res) => {
       });
     }
 
-    if (!scene.cognitive_engagement) {
-      scene.cognitive_engagement = {
-        puzzle_type: "none",
-        puzzle_context: "Quiet recall, no interactive puzzle in this scene.",
-        puzzle_answer_index: 0,
-        eleanor_lesson_speech:
-          "I still recognise the feel of this place. I always trusted what my hands and eyes told me, and I still do. There is more of me here than I sometimes realise."
-      };
+    if (typeof scene.eleanor_narration !== "string" || !scene.eleanor_narration.trim()) {
+      scene.eleanor_narration =
+        "Oh — I know this place. The light is the way I remember it. There is more of me here than I sometimes realise.";
     }
 
     const elapsedMs = Date.now() - t0;

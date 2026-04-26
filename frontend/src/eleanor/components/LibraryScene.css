@@ -48,171 +48,44 @@
   margin: 0;
 }
 
-.elr-stage-title {
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 22px;
+.elr-narration {
   margin: 24px 0 8px;
-  color: var(--ink);
-}
-
-.elr-stage-sub {
-  font-size: 16px;
-  color: var(--ink-soft);
-  margin: 0 0 20px;
-  line-height: 1.55;
-}
-
-.elr-card-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 18px;
-  margin: 20px 0 8px;
-}
-
-.elr-card {
-  background: var(--paper);
-  border: 1px solid rgba(45, 27, 14, 0.2);
-  border-left: 6px solid var(--gold);
-  border-radius: 6px;
-  padding: 18px 18px 16px;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-  box-shadow: 0 6px 14px rgba(45, 27, 14, 0.08);
-}
-.elr-card:hover,
-.elr-card:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(45, 27, 14, 0.16);
-  outline: none;
-}
-.elr-card[disabled] {
-  cursor: default;
-  opacity: 0.6;
-  transform: none;
-}
-
-.elr-card-num {
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gold);
-  margin-bottom: 6px;
-}
-.elr-card-title {
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 19px;
-  margin: 0 0 4px;
-  color: var(--ink);
-}
-.elr-card-author {
-  font-size: 14px;
-  color: var(--ink-soft);
-  margin: 0;
-}
-
-.elr-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(20, 12, 4, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
-  padding: 20px;
-}
-
-.elr-modal {
-  background: var(--paper);
-  border-radius: 10px;
-  max-width: 520px;
-  width: 100%;
-  padding: 28px 28px 24px;
-  border: 1px solid rgba(45, 27, 14, 0.2);
-  box-shadow: 0 30px 70px rgba(20, 12, 4, 0.45);
-}
-.elr-modal h3 {
-  font-family: "Playfair Display", Georgia, serif;
-  margin: 0 0 4px;
-  font-size: 24px;
-  color: var(--ink);
-}
-.elr-modal-author { color: var(--ink-soft); margin: 0 0 18px; }
-
-.elr-modal-grid {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 18px;
-  margin: 12px 0 22px;
-  padding: 14px 16px;
-  background: rgba(201, 168, 76, 0.16);
-  border-radius: 6px;
-}
-.elr-modal-grid dt { color: var(--ink-soft); font-size: 14px; }
-.elr-modal-grid dd { margin: 0; font-weight: 600; font-size: 16px; }
-
-.elr-modal-actions {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.elr-btn {
-  background: var(--ink);
-  color: var(--bg);
-  border: none;
-  padding: 12px 20px;
-  border-radius: 6px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 15px;
-}
-.elr-btn:hover { filter: brightness(1.1); }
-.elr-btn-ghost {
-  background: transparent;
-  color: var(--ink);
-  border: 1.5px solid var(--ink);
-}
-.elr-btn-warn {
-  background: var(--rust);
-  color: white;
-}
-
-.elr-hint {
-  margin: 18px 0 0;
-  padding: 14px 16px;
-  background: #fff3d6;
-  border-left: 4px solid var(--gold);
-  border-radius: 6px;
-  color: var(--ink-soft);
-  font-style: italic;
-  font-size: 15px;
-}
-
-.elr-lesson {
-  margin-top: 28px;
   padding: 24px 28px;
   background: var(--ink);
   color: var(--bg);
   border-radius: 12px;
   box-shadow: 0 16px 32px rgba(20, 12, 4, 0.35);
+  position: relative;
+  overflow: hidden;
 }
-.elr-lesson-title {
+.elr-narration::before {
+  content: "“";
+  position: absolute;
+  top: -22px;
+  left: 16px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 120px;
+  line-height: 1;
+  color: var(--gold);
+  opacity: 0.3;
+  pointer-events: none;
+}
+.elr-narration-eyebrow {
   font-family: "Playfair Display", Georgia, serif;
   color: var(--gold);
-  font-size: 14px;
-  letter-spacing: 0.16em;
+  font-size: 12px;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  position: relative;
 }
-.elr-lesson-text {
+.elr-narration-text {
   font-family: "Playfair Display", Georgia, serif;
   font-size: 22px;
-  line-height: 1.45;
+  line-height: 1.5;
   margin: 0;
+  position: relative;
+  font-style: italic;
 }
 
 .elr-journal {
