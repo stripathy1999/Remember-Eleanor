@@ -56,13 +56,17 @@ module.exports = {
     NARRATOR: ""
   },
 
+  // Firebase web-app config (PUBLIC by design — Firebase docs:
+  // https://firebase.google.com/docs/projects/api-keys). Real auth lives in
+  // Realtime Database security rules + the server-side service-account JSON.
   FIREBASE_CONFIG: {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyCBgVdV1uwmfMNVWrAoM5XIneA2Wr74pt0",
+    authDomain: "remember-eleanor.firebaseapp.com",
+    databaseURL: "https://remember-eleanor-default-rtdb.firebaseio.com",
+    projectId: "remember-eleanor",
+    storageBucket: "remember-eleanor.firebasestorage.app",
+    messagingSenderId: "1028900151527",
+    appId: "1:1028900151527:web:8050fb73cc040123064242",
+    measurementId: "G-N6YP8L9ET2"
   }
 };
