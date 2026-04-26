@@ -308,12 +308,18 @@ router.post("/capture-moment", async (req, res) => {
       } catch (_) { /* ignore */ }
     }
 
+    // Hannah's caregiver dashboard runs in its own session (e.g. hannah_2026-04-26)
+    // while Eleanor's patient session is per-mount (session_<timestamp>). Filtering
+    // emotions by `sessionId` here would always come back empty. Filter by patient
+    // with a 30-minute lookback so the smile count reflects the current visit.
+    const lookbackMs = 30 * 60 * 1000;
+    const since = new Date(Date.now() - lookbackMs);
     let recentEmotions = [];
     try {
       recentEmotions = await EmotionEvent.find(
-        { sessionId },
+        { patientId, createdAt: { $gte: since } },
         null,
-        { sort: { createdAt: -1 }, limit: 10 }
+        { sort: { createdAt: -1 }, limit: 30 }
       ).lean();
     } catch (err) {
       console.error("[session/capture-moment] mongo read failed:", err?.message);

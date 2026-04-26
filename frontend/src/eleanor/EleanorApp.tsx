@@ -15,9 +15,12 @@ interface DemoSeedResponse {
   memory?: { scene?: AnalyzedScene };
 }
 
+// /memory/transcribe persists the raw transcript + scene the camera produced.
+// We don't block the UI on it — the response just gives us an ID we could
+// later feed to /memory/generate-world for the full ADK pipeline.
 interface TranscribeResponse {
   ok?: boolean;
-  scene?: AnalyzedScene;
+  memoryId?: string;
 }
 
 export default function EleanorApp() {
@@ -30,31 +33,30 @@ export default function EleanorApp() {
 
   const handleSceneGenerated = useCallback(async (sceneData: AnalyzedScene) => {
     setError(null);
-    setStep("loading");
-    if (!sceneData.transcript) {
-      setScene(sceneData);
-      setStep("session");
-      return;
+    // Show the scene immediately — analyze-photo already gave us the full
+    // payload Eleanor needs (eleanor_narration, locationType, decade, etc.).
+    setScene(sceneData);
+    setStep("session");
+    // Persist the raw transcript + scene as a Memory in the background so the
+    // family journal + resonance index has it. Failures are non-fatal: the
+    // demo keeps working even if Mongo is down.
+    if (sceneData.transcript) {
+      try {
+        await fetch(`${BACKEND}/memory/transcribe`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            transcript: sceneData.transcript,
+            sceneFromVision: sceneData,
+            userId: PATIENT_ID,
+            sessionId,
+          }),
+        }).then((r) => r.json() as Promise<TranscribeResponse>);
+      } catch (err) {
+        console.warn("[EleanorApp] /memory/transcribe persistence failed", err);
+      }
     }
-    try {
-      const res = await fetch(`${BACKEND}/memory/transcribe`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transcript: sceneData.transcript,
-          userId: PATIENT_ID,
-        }),
-      });
-      const data = (await res.json()) as TranscribeResponse;
-      const merged: AnalyzedScene = { ...sceneData, ...(data.scene ?? {}) };
-      setScene(merged);
-      setStep("session");
-    } catch (err) {
-      console.warn("[EleanorApp] /memory/transcribe enrichment failed", err);
-      setScene(sceneData);
-      setStep("session");
-    }
-  }, []);
+  }, [sessionId]);
 
   const handleDemoMode = useCallback(async () => {
     setError(null);

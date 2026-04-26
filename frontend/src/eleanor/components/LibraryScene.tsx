@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { onValue, ref } from "firebase/database";
+import { onChildAdded, query, ref, limitToLast } from "firebase/database";
 import { audioUrl } from "../cloudinary";
 import { AUDIO_MANIFEST, audioPublicId, type AudioClipKey } from "../audioManifest";
 import { getDb } from "../firebase";
@@ -11,11 +11,16 @@ const BACKEND = import.meta.env.VITE_BACKEND_URL as string;
 type Language = "English" | "Korean" | "Spanish";
 const LANGUAGES: ReadonlyArray<Language> = ["English", "Korean", "Spanish"];
 
+// Server (backend/routes/session.js POST /session/whisper) writes:
+//   { audioUrl, cloudinaryPublicId, message, sessionId, fromCaregiver, timestamp }
+// We accept `text` too as a safety net for any older entries already in RTDB.
 interface WhisperPayload {
   cloudinaryPublicId?: string;
   audioUrl?: string;
+  message?: string;
   text?: string;
-  ts?: number | string;
+  sessionId?: string;
+  timestamp?: string;
 }
 
 interface LibrarySceneProps {
@@ -94,36 +99,46 @@ export default function LibraryScene({ scene, patientId }: LibrarySceneProps) {
   }, []);
 
   // Whisper listener — Firebase Realtime DB.
+  // We use onChildAdded with limitToLast(1) so a fresh page load doesn't replay
+  // the entire whisper history. The first event under limitToLast(1) is the
+  // most recent existing record at subscribe time; we treat it as "history"
+  // and skip playback. Every push after that fires once and only once.
   useEffect(() => {
     const db = getDb();
     if (!db) return;
-    const whisperRef = ref(db, `sessions/${patientId}/whispers`);
-    const seen = new Set<string>();
-    const unsub = onValue(whisperRef, (snap) => {
-      const data = snap.val() as Record<string, WhisperPayload> | null;
-      if (!data) return;
-      Object.entries(data).forEach(([key, whisper]) => {
-        if (seen.has(key)) return;
-        seen.add(key);
-        let url: string | null = null;
-        if (whisper.cloudinaryPublicId) {
-          url = audioUrl(whisper.cloudinaryPublicId);
-        } else if (whisper.audioUrl) {
-          url = whisper.audioUrl;
+    const whisperQuery = query(
+      ref(db, `sessions/${patientId}/whispers`),
+      limitToLast(1)
+    );
+    let primed = false;
+    const unsub = onChildAdded(whisperQuery, (snap) => {
+      if (!primed) {
+        // Skip the single backfilled record so refreshing the page doesn't
+        // re-play yesterday's whisper. New whispers always arrive after this.
+        primed = true;
+        return;
+      }
+      const whisper = snap.val() as WhisperPayload | null;
+      if (!whisper) return;
+      let url: string | null = null;
+      if (whisper.cloudinaryPublicId) {
+        url = audioUrl(whisper.cloudinaryPublicId);
+      } else if (whisper.audioUrl) {
+        url = whisper.audioUrl;
+      }
+      if (url) {
+        try {
+          const a = new Audio(url);
+          void a.play().catch(() => {});
+        } catch {
+          /* ignore */
         }
-        if (url) {
-          try {
-            const a = new Audio(url);
-            void a.play().catch(() => {});
-          } catch {
-            /* ignore */
-          }
-        }
-        if (whisper.text) {
-          setWhisperToast(whisper.text);
-          window.setTimeout(() => setWhisperToast(null), 4200);
-        }
-      });
+      }
+      const toastText = whisper.message ?? whisper.text;
+      if (toastText) {
+        setWhisperToast(toastText);
+        window.setTimeout(() => setWhisperToast(null), 4200);
+      }
     });
     return () => unsub();
   }, [patientId]);
@@ -133,11 +148,20 @@ export default function LibraryScene({ scene, patientId }: LibrarySceneProps) {
 
   const fetchResonance = useCallback(async () => {
     try {
+      const hasEmbedding =
+        Array.isArray(scene?.embedding) && scene.embedding.length > 0;
+      // The camera flow doesn't run the full pipeline, so it never produces
+      // an embedding. The backend will derive one from `transcript` when the
+      // embedding is empty — which lights up the resonance count without us
+      // having to spin up the full ADK pipeline on every memory.
+      const transcript =
+        typeof scene?.transcript === "string" ? scene.transcript : undefined;
       const res = await fetch(`${BACKEND}/memory/resonance`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          embedding: Array.isArray(scene?.embedding) ? scene.embedding : [],
+          embedding: hasEmbedding ? scene.embedding : [],
+          transcript: hasEmbedding ? undefined : transcript,
           locationType: scene?.locationType,
           patientId,
         }),
