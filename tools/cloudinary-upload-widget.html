@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Remember Eleanor — Audio Upload Widget</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      max-width: 760px;
+      margin: 40px auto;
+      padding: 0 24px;
+      color: #1f2730;
+      line-height: 1.5;
+    }
+    h1 { font-weight: 600; letter-spacing: -0.01em; }
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #2c5be0;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,.08);
+    }
+    button:hover { background: #1f4cc7; }
+    code, pre { background: #f4f6fa; padding: 2px 6px; border-radius: 4px; }
+    pre { padding: 12px; overflow-x: auto; }
+    .row { display: flex; gap: 12px; align-items: center; margin: 16px 0; }
+    .public-id-list { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+    #log {
+      margin-top: 24px;
+      background: #1f2730;
+      color: #cfe6ff;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+      font-size: 13px;
+      min-height: 80px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>Remember Eleanor — Audio Upload Widget (fallback)</h1>
+  <p>
+    Use this only if the programmatic pipeline (<code>node tools/build-eleanor-audio.js</code>)
+    isn't an option for your run. It uploads any audio file you select to:
+  </p>
+  <ul class="public-id-list">
+    <li><code>rememberEleanor/voices/eleanor_opening</code></li>
+    <li><code>rememberEleanor/voices/eleanor_puzzle_hint</code></li>
+    <li><code>rememberEleanor/voices/eleanor_lesson_speech</code></li>
+    <li><code>rememberEleanor/voices/narrator_intro</code></li>
+  </ul>
+  <p>
+    Pre-req: in your Cloudinary dashboard create an <em>unsigned</em> upload preset named
+    <code>remember_eleanor_unsigned</code> with folder <code>rememberEleanor/voices</code>
+    and resource type <code>video</code> (Cloudinary stores audio under the video resource).
+  </p>
+
+  <div class="row">
+    <label for="publicId">Target public_id:</label>
+    <select id="publicId">
+      <option value="rememberEleanor/voices/eleanor_opening">eleanor_opening</option>
+      <option value="rememberEleanor/voices/eleanor_puzzle_hint">eleanor_puzzle_hint</option>
+      <option value="rememberEleanor/voices/eleanor_lesson_speech">eleanor_lesson_speech</option>
+      <option value="rememberEleanor/voices/narrator_intro">narrator_intro</option>
+    </select>
+    <button id="open">Open upload widget</button>
+  </div>
+
+  <div id="log">Waiting…</div>
+
+  <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
+  <script>
+    const log = (msg) => {
+      const el = document.getElementById("log");
+      el.textContent += "\n" + msg;
+      el.scrollTop = el.scrollHeight;
+    };
+    document.getElementById("open").addEventListener("click", () => {
+      const publicId = document.getElementById("publicId").value;
+      log(`opening widget for public_id=${publicId}`);
+      cloudinary.openUploadWidget(
+        {
+          cloudName: "dwbyjgx6o",
+          uploadPreset: "remember_eleanor_unsigned",
+          folder: "rememberEleanor/voices",
+          publicId: publicId.split("/").pop(),
+          resourceType: "video",
+          multiple: false,
+          sources: ["local"],
+          clientAllowedFormats: ["mp3", "m4a", "wav"],
+          maxFileSize: 5_000_000
+        },
+        (err, result) => {
+          if (err) {
+            log("ERROR: " + JSON.stringify(err));
+            return;
+          }
+          if (result.event === "success") {
+            log(
+              `✓ uploaded\n  public_id : ${result.info.public_id}\n  secure_url: ${result.info.secure_url}\n  bytes     : ${result.info.bytes}`
+            );
+          } else if (result.event) {
+            log(`event: ${result.event}`);
+          }
+        }
+      );
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+.elr-app {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f0e8, #e8d5a3);
+  font-family: "Lato", "Inter", system-ui, sans-serif;
+  color: #2d1b0e;
+  padding-bottom: 64px;
+}
+
+.elr-intro {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 88px 32px 64px;
+  text-align: center;
+}
+
+.elr-intro-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(44px, 7vw, 72px);
+  margin: 0 0 20px;
+  color: #2d1b0e;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.elr-intro-title em {
+  color: #8b3a2a;
+  font-style: italic;
+}
+
+.elr-intro-lede {
+  font-size: 19px;
+  line-height: 1.7;
+  color: #5c3d2e;
+  margin: 0 0 32px;
+}
+
+.elr-intro-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.elr-cta {
+  background: #2d1b0e;
+  color: #f5f0e8;
+  border: none;
+  padding: 16px 30px;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: filter 120ms ease;
+}
+.elr-cta:hover { filter: brightness(1.15); }
+
+.elr-cta-ghost {
+  background: transparent;
+  color: #2d1b0e;
+  border: 2px solid #2d1b0e;
+}
+.elr-cta-ghost:hover { background: rgba(45, 27, 14, 0.08); filter: none; }
+
+.elr-intro-error {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  background: #fde2d6;
+  border-left: 4px solid #8b3a2a;
+  border-radius: 4px;
+  color: #5c3d2e;
+  font-size: 14px;
+}
+
+.elr-intro-quote {
+  margin-top: 48px;
+  padding: 24px 28px;
+  background: #2d1b0e;
+  color: #c9a84c;
+  border-radius: 10px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.7;
+  border: 0;
+}
+
+.elr-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.elr-loading {
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 22px;
+  color: #5c3d2e;
+  font-style: italic;
+  padding: 80px 20px;
+}
+
+.elr-row-center {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.elr-skip {
+  background: transparent;
+  color: #5c3d2e;
+  border: 1px solid #c9a84c;
+  padding: 10px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+}
+.elr-skip:hover { background: rgba(201, 168, 76, 0.18); }

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import './App.css';
 import CaregiverVerifyPage from './pages/CaregiverVerifyPage';
@@ -7,6 +8,10 @@ import JournalPage from './pages/JournalPage';
 import LandingPage from './pages/LandingPage';
 import LoadingPage from './pages/LoadingPage';
 import RecordPage from './pages/RecordPage';
+
+// Member C — patient-facing Eleanor flow on its own route, lazy-loaded so it
+// only ships its component tree + firebase chunk to visitors who actually use it.
+const EleanorApp = lazy(() => import('./eleanor/EleanorApp'));
 
 const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
   color: isActive ? '#fb923c' : '#c8d0eb',
@@ -28,9 +33,12 @@ function App() {
         }}
       >
         <NavLink to="/" style={{ color: '#ecf1ff', textDecoration: 'none', fontWeight: 700 }}>
-          MemoryQuest
+          Remember Eleanor
         </NavLink>
         <nav>
+          <NavLink to="/eleanor" style={navLinkStyle}>
+            Eleanor
+          </NavLink>
           <NavLink to="/record" style={navLinkStyle}>
             Record
           </NavLink>
@@ -42,6 +50,20 @@ function App() {
 
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route
+          path="/eleanor"
+          element={
+            <Suspense
+              fallback={
+                <div style={{ padding: 80, textAlign: 'center', color: '#5c3d2e' }}>
+                  Walking into the library…
+                </div>
+              }
+            >
+              <EleanorApp />
+            </Suspense>
+          }
+        />
         <Route path="/record" element={<RecordPage />} />
         <Route path="/loading/:memoryId" element={<LoadingPage />} />
         <Route path="/join/:memoryId" element={<JoinPage />} />

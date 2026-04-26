@@ -1,0 +1,15 @@
+{
+  "name": "remember-eleanor-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Operator tools: audio pipeline, Cloudinary widget, etc. Not part of the runtime backend.",
+  "scripts": {
+    "build-audio": "node build-eleanor-audio.js",
+    "build-audio:dry": "node build-eleanor-audio.js --dry"
+  },
+  "dependencies": {
+    "axios": "^1.7.7",
+    "cloudinary": "^2.5.1",
+    "dotenv": "^16.4.5"
+  }
+}

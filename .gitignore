@@ -38,3 +38,8 @@ backend/list-voices.js
 backend/probe-fallbacks.js
 backend/probe-tts-models.js
 backend/smoke-models.js
+
+# Operational tooling (Vultr SSH wrappers, scratch tarballs, local env copies)
+.tools/
+*-service-account.json
+firebase-service-account.json

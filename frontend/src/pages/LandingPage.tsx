@@ -44,7 +44,7 @@ const TEAM: TeamMember[] = [
     ],
   },
   {
-    name: 'Mia Rivera',
+    name: 'Sasha Reyes',
     role: 'Experience Researcher',
     bio: 'Translates caregiver insights into meaningful product moments.',
     imageCandidates: [
